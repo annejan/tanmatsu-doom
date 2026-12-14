@@ -36,6 +36,7 @@
 #include "freertos/task.h"
 #include "freertos/idf_additions.h"
 #include "nvs_flash.h"
+#include "tpk_audio.h"
 #include "tpk_crashlog.h"
 #include "tpk_display.h"
 #include "tpk_sdlog.h"
@@ -232,6 +233,25 @@ static void heartbeat_task(void* arg) {
     }
 }
 
+// Switches for runs with nobody at the badge, from args.txt:
+//   -quitafter N  leave to the launcher after N seconds
+//   -volume N     hardware volume 0-100 (15 at night)
+static int arg_value(const char* name, int fallback) {
+    for (int i = 1; i + 1 < doom_argc; i++) {
+        if (strcmp(doom_argv[i], name) == 0) {
+            return atoi(doom_argv[i + 1]);
+        }
+    }
+    return fallback;
+}
+
+static void quit_timer_task(void* arg) {
+    const int seconds = (int)(intptr_t)arg;
+    vTaskDelay(pdMS_TO_TICKS(seconds * 1000));
+    ESP_LOGI(TAG, "-quitafter %d: time is up", seconds);
+    crispy_tanmatsu_leave();
+}
+
 static void doom_task(void* arg) {
     // D_DoomMain() does not return; I_StartTic feeds the stall detector.
     crispy_main(doom_argc, doom_argv);
@@ -290,6 +310,15 @@ void app_main(void) {
     }
 
     crispy_sound_start(DATA_DIR);
+    const int volume = arg_value("-volume", -1);
+    if (volume >= 0) {
+        tpk_audio_set_volume(volume);
+        ESP_LOGI(TAG, "Volume %d", volume);
+    }
+    const int quit_after = arg_value("-quitafter", 0);
+    if (quit_after > 0) {
+        xTaskCreatePinnedToCore(quit_timer_task, "quitafter", 3072, (void*)(intptr_t)quit_after, 3, NULL, 1);
+    }
     xTaskCreatePinnedToCore(heartbeat_task, "beat", 4096, NULL, 2, NULL, 1);
     // The game's stack in internal RAM if it fits, else in PSRAM.
     if (xTaskCreatePinnedToCore(doom_task, "doom", 65536, NULL, 5, NULL, 0) != pdPASS) {
