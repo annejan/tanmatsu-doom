@@ -122,10 +122,26 @@
 - b2 (4d1ca83): video defaults, PPA L8. Badge: timedemo 400x200 wide 63.2 fps
   (2782 realtics); hires-wide 24.4 fps (7205 realtics), PPA convert 6.6 ms vs CPU 10.2 ms.
 - b3 (b272ec1): + input and picker. Badge: attract demo ran, 38 to 52 fps shown, USB host up.
-- b4: + sound and music (merge). Not run yet.
-- b5 (d889010): + -quitafter/-volume. Next on the badge.
+- b4: + sound and music (merge). Not run on its own (b5 has it).
+- b5 (d889010): + -quitafter/-volume. Badge 2026-12-15 00:27, doom1.wad attract demo, 75 s,
+  volume 15: 50 to 57 frames/s made and shown, convert 2.3-2.5 ms; codec takes 44088-44146 Hz
+  for 44100; music (dbopl) 1.7-3.8 ms per block = 14-33% of core 1; effects up to 8 channels,
+  0.1-0.2 ms per block; 0 gaps, 0 slow blocks; internal RAM 30259 free, PSRAM 6.56 MB free
+  (zone 16 MiB). -quitafter reached the launcher. The microphone heard nothing over the room
+  at volume 15.
 
-## Lessons for the skill
+## Review of the merged port (2026-12-15, reviewer agent)
+
+- Fixed in b6: leave() from the drain task (second power press) and from -quitafter raced the
+  running game; OPL queue_write spun forever once rendering stopped; OPL calls after Shutdown
+  dereferenced a NULL queue; the stall watch ran during the picker; a failed sfx conversion
+  was retried on every play.
+- No change: USB unplug releases keys, mouse buttons and the pad (tpk_badge_hid
+  badge_hid_host.c:728-760; poll_pad posts a neutral event). LogStats on the audio task goes
+  through tpk_sdlog's queue, not to the card.
+- Open: OPL_Lock is held by crispy's I_OPL_RegisterSong around a temp-file write on the SD;
+  music events wait and come late in a burst at a song change. Upstream code: leave it.
+
 
 - An engine .bss of 225 KB in internal RAM (doomgeneric: visplanes 85 KB, openings 40 KB,
   ticdata 20 KB) left 49 KB DIRAM and the app went back to the launcher before mounting
