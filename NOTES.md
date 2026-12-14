@@ -47,8 +47,24 @@
 | TaDoom 0.8.0 | IDF 5.5.1, -Og | 10.9 (5026 in 16099 realtics) | present 80.7 ms/frame (CPU scale+rotate to RGB888, blocking blit); OPL music on |
 | doomgeneric e257a09 | port kit, IDF 6.0.2, -O2, .bss+stack in PSRAM | 97.9 (1796 realtics) | convert 1.9 ms/frame, panel 60.0 shown, -nosound |
 | Crispy Doom 4556710, 320x200 | port kit, -O2, .bss in PSRAM | 74.4 (2363 realtics) | convert 2.0 ms, panel 60.0 shown |
+| Crispy Doom, `-hires -wide` 800x400 | same | 22.2 (7930 realtics) | convert 10.2 ms/frame on the game core |
+| TaDoom 0.8.0 at -O2 (only change) | IDF 5.5.1 | ~14.5 (heartbeat, run stopped early) | present 59 ms/frame |
 
 - doomgeneric build 1 never reached the SD mount: its 225 KB .bss in internal RAM left
   49 KB DIRAM; moved to PSRAM (linker.lf) and the 64 KB stack to PSRAM: runs.
 
+- After the run: AppFS 6400K/8128K. Amiga's cached AppFS copy deleted (human: "remove
+  whatever from appfs"; it stays on /sd/apps/com.annejan.amiga). Left installed:
+  com.annejan.doom-dg (768K), /sd/doom/args.txt = play args.
+
 ## Lessons for the skill
+
+- An engine .bss of 225 KB in internal RAM (doomgeneric: visplanes 85 KB, openings 40 KB,
+  ticdata 20 KB) left 49 KB DIRAM and the app went back to the launcher before mounting
+  the card, three runs, no log. Moved to PSRAM with linker.lf: ran at 97.9 fps.
+  Source: shootout/doomgeneric (4237296). Badge: yes. Belongs: storage-memory.md.
+- TaDoom's per-pixel CPU scale+rotate to RGB888 plus a blocking blit costs 80.7 ms a frame
+  at -Og, 59 ms at -O2; Doom's own frame is about 10 ms. Source: candidates/tanmatsu-tadoom
+  main/i_video_tanmatsu.c:317-357 (2118383). Badge: yes. Belongs: display.md.
+- console_read's `until` regex "timed" also matches "-timedemo" in an argument log line:
+  use "timed [0-9]". Badge: yes. Belongs: diagnostics.md.
