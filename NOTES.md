@@ -156,6 +156,9 @@ Before: copy DOOM.WAD and DOOM2.WAD to /doom on the card, delete /doom/args.txt.
 - No change: USB unplug releases keys, mouse buttons and the pad (tpk_badge_hid
   badge_hid_host.c:728-760; poll_pad posts a neutral event). LogStats on the audio task goes
   through tpk_sdlog's queue, not to the card.
+- No change: the PPA blend input needs no esp_cache_msync from us (the driver does C2M on
+  the fg/bg windows, esp_driver_ppa/src/ppa_blend.c:271-277); PPA_BLEND_COLOR_MODE_A8 with
+  ppa_blend_set_l8_clut is how tanmatsu-descent reads L8 (sdl12_video.c:308).
 - Open: OPL_Lock is held by crispy's I_OPL_RegisterSong around a temp-file write on the SD;
   music events wait and come late in a burst at a song change. Upstream code: leave it.
 
