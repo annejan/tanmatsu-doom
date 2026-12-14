@@ -69,3 +69,23 @@
 - console_read's `until` regex "timed" also matches "-timedemo" in an argument log line:
   use "timed [0-9]". Badge: yes. Belongs: diagnostics.md.
 - Write-up: docs/shootout.html, published https://claude.ai/artifact/GamMi7ntQgox8HiGfjst6v (private to owner).
+- Crispy saves to a relative path on the badge unless told otherwise: our SDL_GetPrefPath shim
+  returns /sd/doom/, the same as the folder of argv[0], and M_GetSaveGameDir() then returns ""
+  ("not doing a configuration directory"). ESP-IDF's VFS has no current folder. Pass -savedir
+  (and -config/-extraconfig for a per-game folder). Source: crispy-doom src/m_config.c
+  M_GetSaveGameDir() (4556710), components/crispy/port/sdl_tanmatsu.c. Badge: no (from the code).
+  Belongs: storage-memory.md.
+- Crispy loads SIGIL, SIGIL II, NERVE.WAD and the Master Levels from the IWAD's folder by itself,
+  as extra episodes, under fixed names (SIGIL_v1_21.wad, SIGIL_II_V1_0.WAD, ...). Giving one with
+  -file instead is worse: a PWAD with texture lumps stops the Sigil auto-load (pwadtexture) and the
+  lump renames are skipped. A game picker should list IWADs and name the add-ons, not offer
+  "-file sigil.wad" entries. Source: crispy-doom src/doom/d_pwad.c:38-316. Badge: no. Belongs: scaffold.md.
+- Crispy's menus accept with joyb_fire and go back with joyb_use (src/doom/m_menu.c:2410-2450). With
+  fire on the right trigger and use on A, A goes back in every menu: remap A/B to fire/use while the
+  menu is up (menuactive in Doom, MenuActive in Heretic and Hexen). Pad defaults go in
+  I_BindJoystickVariables(), which runs before M_LoadDefaults(), so they apply to a new config only.
+  Source: components/crispy/port/i_input_tanmatsu.c poll_pad(). Badge: no. Belongs: input.md.
+- A picker before the engine that draws with tpk_display, then the engine calling tpk_display_init()
+  again, registers a second PPA client (tpk_display has no deinit). Harmless so far, but the picker
+  only starts the display when it has something to show. Source: main/game_picker.c, port-kit
+  tpk_display.c:169-216. Badge: no. Belongs: display.md.
