@@ -6,8 +6,9 @@
 # the Tanmatsu. dosbox/ and common/ are copied unchanged from libADLMIDI
 # 117a2d7 (src/chips/dosbox/, src/chips/common/): see REUSE.toml.
 #
-# Chosen over Crispy's Nuked OPL3 because it runs at the output rate (22050 Hz)
-# instead of the chip's 49716 Hz: see NOTES.md, "Sound".
+# Chosen over Crispy's Nuked OPL3 because it runs at the output rate (44100 Hz)
+# instead of the chip's 49716 Hz: about a fifth of the CPU time at 44100 Hz
+# (NOTES.md, "Sound").
 idf_component_register(
     SRCS dbopl_c.cpp dosbox/dbopl.cpp
     INCLUDE_DIRS include
