@@ -1,0 +1,68 @@
+version = 1
+
+# Doom for Tanmatsu. The engine is Crispy Doom, under the GPL version 2 or
+# later; the port's own files are too. tanmatsu-port-kit components that the
+# app links are under the GPL version 3 or later, so the app as a whole is
+# GPL-3.0-or-later. Source files carry their own SPDX headers; this file
+# covers the rest. When more than one entry matches, the last one counts.
+
+[[annotations]]
+path = [
+    "main/**",
+    "metadata/**",
+    "components/crispy/**",
+    "tools/**",
+    "bench/**",
+    "shootout/**",
+    "docs/**",
+    "README.md",
+    "NOTES.md",
+    "REUSE.toml",
+    ".gitignore",
+    ".gitmodules",
+    ".github/**",
+    "Makefile",
+    "CMakeLists.txt",
+    "esp_idf_project_configuration.json",
+    "sdkconfigs/**",
+    "partition_tables/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Anne Jan Brouwer"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# The licence text of the app as a whole.
+[[annotations]]
+path = ["LICENSE", "metadata/LICENSE"]
+precedence = "override"
+SPDX-FileCopyrightText = ["1993-1996 Id Software, Inc.", "2005-2014 Simon Howard", "2014-2026 Fabian Greffrath", "2007 Free Software Foundation, Inc.", "2026 Anne Jan Brouwer"]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The app's description for the app repository: the app as a whole.
+[[annotations]]
+path = "metadata/metadata.json"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Anne Jan Brouwer"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The icons are original art, drawn by tools/mkicon.py.
+[[annotations]]
+path = "metadata/icon*.png"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Anne Jan Brouwer"
+SPDX-License-Identifier = "CC0-1.0"
+
+# Crispy Doom, a git submodule: https://github.com/fabiangreffrath/crispy-doom
+[[annotations]]
+path = "components/crispy/crispy-doom/**"
+precedence = "override"
+SPDX-FileCopyrightText = ["1993-1996 Id Software, Inc.", "1993-2008 Raven Software", "2005-2014 Simon Howard", "2014-2026 Fabian Greffrath"]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# ESP-IDF v6.0.2's PPA driver with an L8 colour-table patch, from
+# tanmatsu-descent.
+[[annotations]]
+path = "components/esp_driver_ppa/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2024-2026 Espressif Systems (Shanghai) CO LTD"
+SPDX-License-Identifier = "Apache-2.0"

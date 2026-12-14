@@ -1,0 +1,6 @@
+This work has been dedicated to the public domain by its authors. Anyone may
+use, copy, modify and distribute it, for any purpose, without conditions.
+
+Applies to main/font8x8.h: font8x8_basic by Daniel Hepper
+(https://github.com/dhepper/font8x8), from Marcel Sondaar's public domain
+copy of the IBM VGA 8x8 font.

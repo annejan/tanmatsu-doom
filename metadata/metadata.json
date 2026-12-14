@@ -1,0 +1,28 @@
+{
+  "name": "Doom",
+  "description": "Doom - Doom II and Final Doom on Crispy Doom with sound and OPL music. Bring your own data - doom.wad or doom2.wad or tnt.wad or plutonia.wad in /doom on the SD card. The shareware doom1.wad and Freedoom work too.",
+  "repository_url": "https://github.com/annejan/tanmatsu-doom",
+  "categories": [
+    "games"
+  ],
+  "version": "0.1.0",
+  "icon": {
+    "16x16": "icon16.png",
+    "32x32": "icon32.png",
+    "64x64": "icon64.png"
+  },
+  "author": "id Software (Doom), Simon Howard (Chocolate Doom), Fabian Greffrath (Crispy Doom) - Tanmatsu port by Anne Jan Brouwer",
+  "license_type": "GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND Apache-2.0 AND CC0-1.0",
+  "license_file": "LICENSE",
+  "application": [
+    {
+      "targets": [
+        "tanmatsu"
+      ],
+      "revision": 1,
+      "bsp_version": 2,
+      "type": "appfs",
+      "executable": "doom.bin"
+    }
+  ]
+}

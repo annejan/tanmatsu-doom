@@ -1,1 +1,1 @@
--volume 15 -quitafter 75
+-iwad /sd/doom/doom1.wad -volume 15 -quitafter 75
