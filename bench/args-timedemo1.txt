@@ -1,0 +1,1 @@
+-iwad /sd/doom/doom1.wad -timedemo demo1 -nosound

@@ -15,6 +15,7 @@ foreach(f ${DG_FILES})
 endforeach()
 idf_component_register(SRCS ${SRCS}
     INCLUDE_DIRS ${DG} port
-    PRIV_REQUIRES badge-bsp esp_timer tpk_display tpk_badge_hid tpk_sdlog)
+    PRIV_REQUIRES badge-bsp esp_timer tpk_display tpk_badge_hid tpk_sdlog
+    LDFRAGMENTS linker.lf)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE CMAP256 DOOMGENERIC_RESX=320 DOOMGENERIC_RESY=200 NORMALUNIX LINUX)
 target_compile_options(${COMPONENT_LIB} PRIVATE -std=gnu11 -w)

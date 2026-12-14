@@ -8,3 +8,4 @@ dependencies.lock
 .IDF_TOOLS_PATH
 *.wad
 *.WAD
+badgelink/

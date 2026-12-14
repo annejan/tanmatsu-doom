@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+# doomgeneric's .bss (225 KB: visplanes, openings, ticdata...) leaves too
+# little internal RAM for the BSP: it goes to PSRAM. The port file keeps its own.
+[scheme:dg_extram_bss]
+entries:
+    bss -> extern_ram
+    common -> extern_ram
+
+[mapping:doomgeneric]
+archive: libdoomgeneric.a
+entries:
+    if SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY = y:
+        * (dg_extram_bss)
+        dg_tanmatsu (default)

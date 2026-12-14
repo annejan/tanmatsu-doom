@@ -40,4 +40,15 @@
 - bins/tadoom-bench.bin: same + `-timedemo demo1` + present timer (printf "BENCH present").
 - bins/doomgeneric.bin: build 1 of the doomgeneric candidate.
 
+## Results (2026-12-14, Tanmatsu, shareware doom1.wad 1.9, `-timedemo demo1`, 5026 gametics each)
+
+| Candidate | Build | fps | Notes |
+|---|---|---|---|
+| TaDoom 0.8.0 | IDF 5.5.1, -Og | 10.9 (5026 in 16099 realtics) | present 80.7 ms/frame (CPU scale+rotate to RGB888, blocking blit); OPL music on |
+| doomgeneric e257a09 | port kit, IDF 6.0.2, -O2, .bss+stack in PSRAM | 97.9 (1796 realtics) | convert 1.9 ms/frame, panel 60.0 shown, -nosound |
+| Crispy Doom 4556710, 320x200 | port kit, -O2, .bss in PSRAM | 74.4 (2363 realtics) | convert 2.0 ms, panel 60.0 shown |
+
+- doomgeneric build 1 never reached the SD mount: its 225 KB .bss in internal RAM left
+  49 KB DIRAM; moved to PSRAM (linker.lf) and the 64 KB stack to PSRAM: runs.
+
 ## Lessons for the skill

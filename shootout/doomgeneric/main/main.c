@@ -192,5 +192,8 @@ void app_main(void) {
     read_args();
 
     xTaskCreatePinnedToCore(heartbeat_task, "beat", 4096, NULL, 2, NULL, 1);
-    xTaskCreatePinnedToCore(doom_task, "doom", 65536, NULL, 5, NULL, 0);
+    // The game's stack in PSRAM, its TCB internal (as TaDoom does).
+    static StaticTask_t tcb;
+    StackType_t*        stack = heap_caps_malloc(65536, MALLOC_CAP_SPIRAM);
+    xTaskCreateStaticPinnedToCore(doom_task, "doom", 65536, NULL, 5, stack, &tcb, 0);
 }
