@@ -57,6 +57,37 @@
   whatever from appfs"; it stays on /sd/apps/com.annejan.amiga). Left installed:
   com.annejan.doom-dg (768K), /sd/doom/args.txt = play args.
 
+## Sound (2026-12-15, not yet heard on the badge)
+
+- Effects: `components/crispy/port/i_sound_tanmatsu.c`, i_sdlsound.c's rules (DMX/WAV
+  lumps, `(254-sep)*vol/127` panning, crispy pitch shift, 32 channels), linear
+  interpolation from 11025 Hz to 44100 Hz, mixed on the tpk_audio task (core 1).
+- Music: crispy's own `i_oplmusic.c` (GENMIDI of the WAD, DMX voice rules, `-opl3` as
+  crispy's default) and `opl/opl.c`, on the port's driver `port/opl_tanmatsu.c`, which
+  runs the chip and the song's timer queue on the audio task. Emulator: DOSBox OPL3
+  (`components/dbopl`, from libADLMIDI 117a2d7) at 44100 Hz, no resampling.
+- Host measurement (`tools/opltime/build.sh`; Ryzen AI 7 PRO 350, gcc -O2, one core
+  pinned, best of 5, 60 s of music, shareware doom1.wad, OPL3 mode, Doom's default
+  music volume):
+
+| Emulator | Rate | D_E1M1 | D_INTRO |
+|---|---|---|---|
+| DOSBox OPL3 (dbopl) | 22050 | 73 ms | 152 ms |
+| DOSBox OPL3 (dbopl) | 44100 | 142 ms | 297 ms |
+| Nuked OPL3-fast (crispy opl3.c, 49716 inside) | 44100 | 702 ms | 749 ms |
+| DOSBox, OPL2 mode | 44100 | 76 ms | 123 ms |
+| Nuked, OPL2 mode | 44100 | 479 ms | 481 ms |
+
+  Descent's ratio (libADLMIDI DOSBox, 787 ms per 60 s on the PC, 22-35% of core 1 on
+  the badge: about 17-27x) gives DOSBox at 44100 about 4-13% of core 1 and Nuked
+  about 20-34%. Same event timing in both (envelope correlation 0.96, lag 0) and the
+  same pitch (E2 peaks at 81-82 Hz in D_E1M1). DOSBox is about 30% quieter in OPL3 mode
+  (rms 290 against 410) and has more energy above 11 kHz (20% against 13%). WAVs:
+  `opltime-dosbox doom1.wad D_E1M1 30 44100 out.wav`.
+- Heartbeat from the audio task, every 10 s, tag `sound`: codec rate, music us/block
+  and % of core 1, effects us/block, channels, gaps (call > 2.5 blocks late), slow blocks.
+- Not checked: Heretic and Hexen music (no WAD here); anything on the badge.
+
 ## Lessons for the skill
 
 - An engine .bss of 225 KB in internal RAM (doomgeneric: visplanes 85 KB, openings 40 KB,
@@ -89,3 +120,21 @@
   again, registers a second PPA client (tpk_display has no deinit). Harmless so far, but the picker
   only starts the display when it has something to show. Source: main/game_picker.c, port-kit
   tpk_display.c:169-216. Badge: no. Belongs: display.md.
+- Crispy (and Chocolate) `opl/opl.c` lists its emulated driver only `#ifndef
+  DISABLE_SDL2MIXER`: without SDL_mixer, OPL music finds no driver. Fix without touching
+  upstream: a `config.h` for opl.c alone (`-iquote` per source file) that `#undef`s it,
+  and the port's driver under the name `opl_sdl_driver`. Source: components/crispy/port/opl/config.h
+  (913ae29). Badge: no. Belongs: audio.md.
+- Crispy's `i_oplmusic.c` writes each song to `M_TempFile()` (`$TMPDIR`, else `/tmp`) and
+  reads it back with `MIDI_LoadFile()`: on the badge set `TMPDIR` to an SD folder or there
+  is no music. It holds `OPL_Lock()` during that write and read, so the audio task must
+  only try that lock and play on. Source: crispy src/i_oplmusic.c `I_OPL_RegisterSong`;
+  port/opl_tanmatsu.c `advance_time()` (913ae29). Badge: no. Belongs: audio.md.
+- `OPL_Detect()` waits in `OPL_Delay()` for the driver's emulated timer, and only the
+  audio output moves that time: start the audio task before `I_InitSound()`, or the game
+  hangs at start. Source: crispy opl/opl.c `OPL_Detect`; main/main.c `crispy_sound_start`
+  (a70b1b3). Badge: no. Belongs: audio.md.
+- Through crispy's own i_oplmusic.c, the DOSBox OPL3 emulator costs a fifth of Nuked
+  OPL3-fast at 44100 Hz on the PC (142 against 702 ms per 60 s of D_E1M1; at 22050 Hz
+  73 ms); Nuked always runs 49716 Hz inside, so a lower rate saves it nothing. Source:
+  tools/opltime (913ae29), NOTES.md "Sound". Badge: no. Belongs: audio.md.

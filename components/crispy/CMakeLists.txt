@@ -6,6 +6,7 @@
 # port/; port/sdl/ holds the few SDL names the engine files still use.
 # GAME (doom, heretic or hexen) comes from the Makefile.
 set(CRISPY ${CMAKE_CURRENT_LIST_DIR}/crispy-doom/src)
+set(CRISPY_OPL ${CMAKE_CURRENT_LIST_DIR}/crispy-doom/opl)
 if(NOT DEFINED GAME)
     set(GAME doom)
 endif()
@@ -22,6 +23,9 @@ set(DEH_FILES deh_io deh_main deh_mapping deh_text)
 set(SRCS port/i_main_tanmatsu.c port/i_video_tanmatsu.c port/i_input_tanmatsu.c
          port/i_sound_tanmatsu.c port/i_timer_tanmatsu.c port/sdl_tanmatsu.c
          port/i_stubs_tanmatsu.c)
+# Sound: crispy's OPL music (i_oplmusic.c, opl/) on the port's OPL driver and
+# the DOSBox OPL3 emulator (components/dbopl); effects in i_sound_tanmatsu.c.
+list(APPEND SRCS port/opl_tanmatsu.c ${CRISPY}/i_oplmusic.c ${CRISPY_OPL}/opl.c ${CRISPY_OPL}/opl_queue.c)
 foreach(f ${COMMON_FILES})
     list(APPEND SRCS ${CRISPY}/${f}.c)
 endforeach()
@@ -34,9 +38,12 @@ file(GLOB GAME_SRCS ${CRISPY}/${GAME}/*.c)
 list(APPEND SRCS ${GAME_SRCS})
 
 idf_component_register(SRCS ${SRCS}
-    INCLUDE_DIRS port port/sdl port/textscreen ${CRISPY} ${CRISPY}/${GAME}
+    INCLUDE_DIRS port port/sdl port/textscreen ${CRISPY} ${CRISPY}/${GAME} ${CRISPY_OPL}
     LDFRAGMENTS linker.lf
-    PRIV_REQUIRES badge-bsp esp_timer esp_driver_ppa tpk_badge_hid tpk_display tpk_sdlog tpk_crashlog)
+    PRIV_REQUIRES badge-bsp esp_timer esp_driver_ppa tpk_badge_hid tpk_display tpk_sdlog tpk_crashlog tpk_audio dbopl)
+# opl.c lists its emulated driver only with SDL_mixer: port/opl/config.h turns
+# that on for opl.c alone, and port/opl_tanmatsu.c is that driver.
+set_source_files_properties(${CRISPY_OPL}/opl.c PROPERTIES COMPILE_OPTIONS "-iquote;${CMAKE_CURRENT_LIST_DIR}/port/opl")
 string(TOUPPER ${GAME} GAME_UPPER)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE HAVE_CONFIG_H CRISPY_GAME_${GAME_UPPER} CRISPY_GAME_NAME="${GAME}")
 # Upstream files that call SDL or string functions without the header.

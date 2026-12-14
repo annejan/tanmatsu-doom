@@ -51,6 +51,11 @@ void crispy_main(int argc, char** argv);
 extern const char* const crispy_tanmatsu_game;  // "doom", "heretic" or "hexen"
 void I_TanmatsuStopInput(void);                 // i_input_tanmatsu.c: USB host
 
+// Sound (components/crispy/port/i_sound_tanmatsu.c): the audio task must run
+// before the game starts its music.
+void crispy_sound_start(const char* tmpdir);
+void crispy_sound_stop(void);
+
 static esp_err_t mount_sd_card(void) {
     esp_err_t err = ESP_FAIL;
     for (int attempt = 0; attempt < 3; attempt++) {
@@ -68,6 +73,7 @@ void crispy_tanmatsu_leave(void) {
     fflush(stdout);
     fflush(stderr);
     ESP_LOGI(TAG, "Leaving");
+    crispy_sound_stop();
     I_TanmatsuStopInput();
     tpk_display_present_wait_ms(500);
     tpk_sdlog_flush();
@@ -283,6 +289,7 @@ void app_main(void) {
         return;
     }
 
+    crispy_sound_start(DATA_DIR);
     xTaskCreatePinnedToCore(heartbeat_task, "beat", 4096, NULL, 2, NULL, 1);
     // The game's stack in internal RAM if it fits, else in PSRAM.
     if (xTaskCreatePinnedToCore(doom_task, "doom", 65536, NULL, 5, NULL, 0) != pdPASS) {
