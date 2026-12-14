@@ -9,9 +9,14 @@
 DEVICE ?= tanmatsu
 PORT ?= /dev/ttyACM0
 
-# Application metadata
-APP_SLUG ?= com.annejan.doom
-APP_TITLE ?= Doom
+# Application metadata: one app per game (GAME=doom, heretic or hexen), from
+# one source tree. metadata/ is Doom's; metadata/<game>/ the others'.
+GAME ?= doom
+APP_SLUG ?= com.annejan.$(GAME)
+APP_TITLE_doom := Doom
+APP_TITLE_heretic := Heretic
+APP_TITLE_hexen := Hexen
+APP_TITLE ?= $(APP_TITLE_$(GAME))
 APP_REVISION ?= 1
 APP_DIR ?= /int/apps/$(APP_SLUG)
 
@@ -24,7 +29,6 @@ VARIANT := -release
 VARIANT_SDKCONFIG := ;sdkconfigs/release
 endif
 IDF_VERSION ?= v6.0.2
-GAME ?= doom
 BUILD ?= build/$(DEVICE)$(VARIANT)-$(GAME)
 SDKCONFIG_DEFAULTS ?= sdkconfigs/general;sdkconfigs/$(DEVICE)$(VARIANT_SDKCONFIG)
 SDKCONFIG ?= sdkconfig_$(DEVICE)$(VARIANT)-$(GAME)
