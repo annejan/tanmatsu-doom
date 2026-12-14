@@ -88,6 +88,43 @@
   and % of core 1, effects us/block, channels, gaps (call > 2.5 blocks late), slow blocks.
 - Not checked: Heretic and Hexen music (no WAD here); anything on the badge.
 
+## Questions for the human (overnight 2026-12-14/15; work goes on without the answers)
+
+1. Heretic and Hexen as three launcher apps (Doom, Heretic, Hexen) built from this one
+   tree with `GAME=`, or one binary for all (needs `ld -r` + `objcopy` symbol hiding,
+   about 2.5 MB). Default taken: three apps.
+2. WADs on the card: copying by card reader is quickest (DOOM.WAD 12 MB, DOOM2.WAD 14.6 MB
+   take 3 to 4 min each over badgelink). Wanted in `/doom`: DOOM.WAD, DOOM2.WAD, TNT.WAD,
+   PLUTONIA.WAD, NERVE.WAD; `/hexen`: HEXEN.WAD, HEXDD.WAD. I upload one per short claim
+   when the queue is quiet.
+3. TaDoom: may I offer cavac a pull request for its display path (RGB565 + PPA + -O2)?
+4. Push to github.com/annejan/tanmatsu-doom (public) once it plays?
+
+## Decisions (2026-12-14, after "Let's go .. best doom ever on Tanmatsu")
+
+- Base: Crispy Doom 4556710, unchanged submodule `components/crispy/crispy-doom`;
+  port kit pinned at `port-kit` ae58c7b.
+- Video defaults (i_main_tanmatsu.c, before the config is read): lowres, widescreen
+  "match screen" = 400x200 to 800x480, uncapped with fpslimit 60. Menu changes persist.
+  Hires (800x400) converts through the PPA's L8 blend (components/esp_driver_ppa from
+  tanmatsu-descent); lowres through an IRAM CPU loop.
+- Sound: crispy's i_oplmusic.c + opl/opl.c unchanged, port driver opl_tanmatsu.c with
+  the DOSBox OPL3 (components/dbopl) on the tpk_audio task, core 1. SFX mixer in
+  i_sound_tanmatsu.c, 32 channels, 44100 Hz.
+- Input + picker: i_input_tanmatsu.c (badge keys, Fn layer, USB kbd/mouse/pad via
+  tpk_badge_hid), main/game_picker.c (IWADs per folder, per-game save/config folder).
+- Unattended switches in args.txt: `-quitafter N`, `-volume N`.
+- Keep every installed build's ELF in bins/ (build 3's was overwritten; rebuilt b272ec1
+  to recover it).
+
+## Builds (port)
+
+- b2 (4d1ca83): video defaults, PPA L8. Badge: timedemo 400x200 wide 63.2 fps
+  (2782 realtics); hires-wide 24.4 fps (7205 realtics), PPA convert 6.6 ms vs CPU 10.2 ms.
+- b3 (b272ec1): + input and picker. Badge: attract demo ran, 38 to 52 fps shown, USB host up.
+- b4: + sound and music (merge). Not run yet.
+- b5 (d889010): + -quitafter/-volume. Next on the badge.
+
 ## Lessons for the skill
 
 - An engine .bss of 225 KB in internal RAM (doomgeneric: visplanes 85 KB, openings 40 KB,
