@@ -154,9 +154,17 @@ static sfx_data_t* ConvertSfx(int lumpnum) {
     return sfx;
 }
 
+// driver_data for a sound that could not be converted: tried once, not on
+// every play.
+static char sfx_failed;
+
 static sfx_data_t* CacheSfx(sfxinfo_t* sfxinfo) {
     if (sfxinfo->driver_data == NULL && sfxinfo->lumpnum >= 0) {
-        sfxinfo->driver_data = ConvertSfx(sfxinfo->lumpnum);
+        sfx_data_t* sfx      = ConvertSfx(sfxinfo->lumpnum);
+        sfxinfo->driver_data = sfx != NULL ? (void*)sfx : (void*)&sfx_failed;
+    }
+    if (sfxinfo->driver_data == &sfx_failed) {
+        return NULL;
     }
     return sfxinfo->driver_data;
 }

@@ -51,6 +51,7 @@ extern volatile int64_t  crispy_convert_us;
 void crispy_main(int argc, char** argv);
 extern const char* const crispy_tanmatsu_game;  // "doom", "heretic" or "hexen"
 void I_TanmatsuStopInput(void);                 // i_input_tanmatsu.c: USB host
+void I_TanmatsuRequestQuit(void);               // i_input_tanmatsu.c: quit on the next tic
 
 // Sound (components/crispy/port/i_sound_tanmatsu.c): the audio task must run
 // before the game starts its music.
@@ -69,7 +70,17 @@ static esp_err_t mount_sd_card(void) {
     return err;
 }
 
+static TaskHandle_t doom_handle;
+
+// The way back to the launcher, once: a second caller (the power button
+// pressed again while exit() runs) waits here for the restart.
 void crispy_tanmatsu_leave(void) {
+    static volatile int leaving;
+    if (__atomic_exchange_n(&leaving, 1, __ATOMIC_SEQ_CST)) {
+        for (;;) {
+            vTaskDelay(portMAX_DELAY);
+        }
+    }
     tpk_crashlog_pause(true);
     fflush(stdout);
     fflush(stderr);
@@ -245,11 +256,25 @@ static int arg_value(const char* name, int fallback) {
     return fallback;
 }
 
+// From a task that is not the game's: stop the game where it is, so the
+// teardown does not pull the input, sound and log from under it.
+void crispy_tanmatsu_leave_now(void) {
+    if (doom_handle != NULL && xTaskGetCurrentTaskHandle() != doom_handle) {
+        vTaskSuspend(doom_handle);
+    }
+    crispy_tanmatsu_leave();
+}
+
 static void quit_timer_task(void* arg) {
     const int seconds = (int)(intptr_t)arg;
     vTaskDelay(pdMS_TO_TICKS(seconds * 1000));
     ESP_LOGI(TAG, "-quitafter %d: time is up", seconds);
-    crispy_tanmatsu_leave();
+    // As the power button: the game quits on its next tic and saves its
+    // configuration. If it does not within 5 s, stop it here.
+    I_TanmatsuRequestQuit();
+    vTaskDelay(pdMS_TO_TICKS(5000));
+    ESP_LOGW(TAG, "-quitafter: the game did not quit, leaving now");
+    crispy_tanmatsu_leave_now();
 }
 
 static void doom_task(void* arg) {
@@ -302,12 +327,14 @@ void app_main(void) {
         bsp_device_restart_to_launcher();
         return;
     }
-    tpk_crashlog_watch();
     redirect_stdio();
+    // The picker waits for a key as long as it takes: the stall watch starts
+    // after it.
     if (!read_args()) {
         crispy_tanmatsu_leave();
         return;
     }
+    tpk_crashlog_watch();
 
     crispy_sound_start(DATA_DIR);
     const int volume = arg_value("-volume", -1);
@@ -321,8 +348,8 @@ void app_main(void) {
     }
     xTaskCreatePinnedToCore(heartbeat_task, "beat", 4096, NULL, 2, NULL, 1);
     // The game's stack in internal RAM if it fits, else in PSRAM.
-    if (xTaskCreatePinnedToCore(doom_task, "doom", 65536, NULL, 5, NULL, 0) != pdPASS) {
+    if (xTaskCreatePinnedToCore(doom_task, "doom", 65536, NULL, 5, &doom_handle, 0) != pdPASS) {
         ESP_LOGW(TAG, "No internal RAM for the game stack: it goes to PSRAM");
-        xTaskCreatePinnedToCoreWithCaps(doom_task, "doom", 65536, NULL, 5, NULL, 0, MALLOC_CAP_SPIRAM);
+        xTaskCreatePinnedToCoreWithCaps(doom_task, "doom", 65536, NULL, 5, &doom_handle, 0, MALLOC_CAP_SPIRAM);
     }
 }

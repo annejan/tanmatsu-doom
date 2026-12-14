@@ -212,6 +212,9 @@ static RENDER_ATTR void drain_writes(void) {
 
 static void queue_write(unsigned reg, unsigned value) {
     for (;;) {
+        if (!started) {
+            return;  // nothing renders any more: the write would wait forever
+        }
         state_take();
         if (write_head - write_tail < WRITE_QUEUE) {
             write_queue[write_head % WRITE_QUEUE] = (reg << 8) | (value & 0xff);
@@ -421,15 +424,20 @@ static void Tanmatsu_PortWrite(opl_port_t port, unsigned int value) {
     }
 }
 
+// After Tanmatsu_Shutdown the queue is gone: calls that come later do nothing.
 static void Tanmatsu_SetCallback(uint64_t us, opl_callback_t callback, void* data) {
     state_take();
-    OPL_Queue_Push(callback_queue, callback, data, current_time - pause_offset + us);
+    if (callback_queue != NULL) {
+        OPL_Queue_Push(callback_queue, callback, data, current_time - pause_offset + us);
+    }
     state_give();
 }
 
 static void Tanmatsu_ClearCallbacks(void) {
     state_take();
-    OPL_Queue_Clear(callback_queue);
+    if (callback_queue != NULL) {
+        OPL_Queue_Clear(callback_queue);
+    }
     state_give();
 }
 
@@ -449,7 +457,9 @@ static void Tanmatsu_SetPaused(int p) {
 
 static void Tanmatsu_AdjustCallbacks(float factor) {
     state_take();
-    OPL_Queue_AdjustCallbacks(callback_queue, current_time, factor);
+    if (callback_queue != NULL) {
+        OPL_Queue_AdjustCallbacks(callback_queue, current_time, factor);
+    }
     state_give();
 }
 

@@ -51,7 +51,7 @@
 #include "m_misc.h"
 #include "tpk_crashlog.h"
 
-void crispy_tanmatsu_leave(void);  // main/main.c
+void crispy_tanmatsu_leave_now(void);  // main/main.c: from a task that is not the game's
 
 static char const TAG[] = "crispy-input";
 
@@ -83,6 +83,11 @@ __attribute__((weak)) void I_TanmatsuVolumeKey(int step) {
 static QueueHandle_t bsp_queue, game_queue;
 static TaskHandle_t  drain_handle;
 static volatile int  power_presses;
+static volatile bool quit_requested;  // -quitafter: as one power press
+
+void I_TanmatsuRequestQuit(void) {
+    quit_requested = true;
+}
 static volatile bool queue_overflow;
 
 static bool power_button(const bsp_input_event_t* ev) {
@@ -107,7 +112,7 @@ static void drain_task(void* arg) {
                 // also work for a game that no longer reads input.
                 if (power_button(&ev) && ++power_presses >= 2) {
                     ESP_LOGW(TAG, "Power button pressed again: leaving now");
-                    crispy_tanmatsu_leave();
+                    crispy_tanmatsu_leave_now();
                 }
                 break;
             case INPUT_EVENT_TYPE_NAVIGATION:
@@ -805,7 +810,7 @@ void I_TanmatsuPollInput(void) {
     tpk_crashlog_progress();  // the event pump feeds the stall detector
 
     static bool quitting;
-    if (power_presses > 0 && !quitting) {
+    if ((power_presses > 0 || quit_requested) && !quitting) {
         // I_Quit runs crispy's exit functions (the configuration is saved)
         // and calls exit(), which main.c turns into the way back.
         quitting = true;
