@@ -1,0 +1,223 @@
+// SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// Doom shootout, candidate Crispy Doom: the port kit's start-up (crash record,
+// SD log, build stamp), then Crispy Doom on its own task on core 0. The
+// engine's stdout and stderr go to the SD log too, so a timedemo result
+// ("timed N gametics in M realtics") lands in /sd/doom/log.txt.
+//
+// Arguments: /sd/doom/args.txt (Heretic: args-heretic.txt, Hexen:
+// args-hexen.txt) if it exists (one line, split on spaces), else
+// "-iwad /sd/doom/doom1.wad" (heretic.wad, hexen.wad). Add -hires and -wide for 640x400 and
+// widescreen (see components/crispy/port/i_video_tanmatsu.c).
+
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#include "badge_hid_host.h"
+#include "bsp/device.h"
+#include "bsp/display.h"
+#include "bsp/input.h"
+#include "bsp/power.h"
+#include "bsp/storage.h"
+#include "esp_app_desc.h"
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/idf_additions.h"
+#include "nvs_flash.h"
+#include "tpk_crashlog.h"
+#include "tpk_display.h"
+#include "tpk_sdlog.h"
+
+static char const TAG[] = "crispy";
+
+#define SD_ROOT  "/sd"
+#define DATA_DIR SD_ROOT "/doom"
+
+extern volatile uint32_t crispy_frames;
+extern volatile int64_t  crispy_convert_us;
+void crispy_main(int argc, char** argv);
+extern const char* const crispy_tanmatsu_game;  // "doom", "heretic" or "hexen"
+
+static esp_err_t mount_sd_card(void) {
+    esp_err_t err = ESP_FAIL;
+    for (int attempt = 0; attempt < 3; attempt++) {
+        err = bsp_storage_mount(BSP_STORAGE_TYPE_SDCARD, SD_ROOT);
+        if (err == ESP_OK) {
+            return ESP_OK;
+        }
+        vTaskDelay(pdMS_TO_TICKS(300));
+    }
+    return err;
+}
+
+void crispy_tanmatsu_leave(void) {
+    tpk_crashlog_pause(true);
+    fflush(stdout);
+    fflush(stderr);
+    ESP_LOGI(TAG, "Leaving");
+    tpk_display_present_wait_ms(500);
+    tpk_sdlog_flush();
+    tpk_sdlog_stop();
+    bsp_device_restart_to_launcher();
+}
+
+// exit() from I_Quit and I_Error: to the launcher, not into a panic.
+void __real_exit(int code);
+void __wrap_exit(int code) {
+    ESP_LOGI(TAG, "exit(%d)", code);
+    crispy_tanmatsu_leave();
+    __real_exit(code);
+}
+
+// stdout and stderr of the engine: to the console and the SD log.
+static ssize_t log_write(void* cookie, const char* buf, size_t size) {
+    tpk_sdlog_printf("%.*s", (int)size, buf);
+    return (ssize_t)size;
+}
+
+static void redirect_stdio(void) {
+    cookie_io_functions_t io = {.write = log_write};
+    FILE*                 f  = fopencookie(NULL, "w", io);
+    if (f != NULL) {
+        setvbuf(f, NULL, _IOLBF, 256);
+        stdout = f;
+        stderr = f;
+    }
+}
+
+static int   doom_argc;
+static char* doom_argv[24];
+
+static void read_args(void) {
+    static char line[512];
+    doom_argv[doom_argc++] = DATA_DIR "/crispy";
+    // Doom reads args.txt; Heretic and Hexen read args-heretic.txt and
+    // args-hexen.txt, so the three apps can share the folder.
+    static char args_path[64], iwad_path[64];
+    const bool  is_doom = strcmp(crispy_tanmatsu_game, "doom") == 0;
+    snprintf(args_path, sizeof(args_path), is_doom ? DATA_DIR "/args.txt" : DATA_DIR "/args-%s.txt",
+             crispy_tanmatsu_game);
+    snprintf(iwad_path, sizeof(iwad_path), DATA_DIR "/%s.wad", is_doom ? "doom1" : crispy_tanmatsu_game);
+    ESP_LOGI(TAG, "Game %s, arguments from %s", crispy_tanmatsu_game, args_path);
+    FILE* f = fopen(args_path, "r");
+    if (f != NULL && fgets(line, sizeof(line), f) != NULL) {
+        for (char* tok = strtok(line, " \t\r\n"); tok != NULL && doom_argc < 23; tok = strtok(NULL, " \t\r\n")) {
+            doom_argv[doom_argc++] = tok;
+        }
+    } else {
+        doom_argv[doom_argc++] = "-iwad";
+        doom_argv[doom_argc++] = iwad_path;
+    }
+    if (f != NULL) {
+        fclose(f);
+    }
+    // Crispy's zone asks for 32 MiB and halves nothing: it tries one MiB less
+    // until malloc gives it. That takes nearly all PSRAM, and a second zone
+    // (twice as big) can never come. A fixed 16 MiB leaves room for the rest.
+    bool have_mb = false;
+    for (int i = 1; i < doom_argc; i++) {
+        if (strcmp(doom_argv[i], "-mb") == 0) {
+            have_mb = true;
+        }
+    }
+    if (!have_mb && doom_argc < 21) {
+        doom_argv[doom_argc++] = "-mb";
+        doom_argv[doom_argc++] = "16";
+    }
+    doom_argv[doom_argc] = NULL;
+    for (int i = 0; i < doom_argc; i++) {
+        ESP_LOGI(TAG, "arg %d: %s", i, doom_argv[i]);
+    }
+}
+
+static void heartbeat_task(void* arg) {
+    uint32_t last_frames = 0, last_shown = 0;
+    int64_t  last_us = esp_timer_get_time(), last_conv = 0;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(5000));
+        const int64_t       now    = esp_timer_get_time();
+        const uint32_t      frames = crispy_frames;
+        const int64_t       conv   = crispy_convert_us;
+        tpk_display_stats_t shown;
+        tpk_display_get_stats(&shown);
+        const float secs = (now - last_us) / 1e6f;
+        const uint32_t n = frames - last_frames;
+        ESP_LOGI(TAG, "%.1f frames/s made, %.1f shown, convert %lld us/frame; internal %u free, PSRAM %u free",
+                 n / secs, (shown.presented - last_shown) / secs, n ? (conv - last_conv) / n : 0LL,
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+        last_frames = frames;
+        last_shown  = shown.presented;
+        last_conv   = conv;
+        last_us     = now;
+    }
+}
+
+static void doom_task(void* arg) {
+    // D_DoomMain() does not return; I_StartTic feeds the stall detector.
+    crispy_main(doom_argc, doom_argv);
+    crispy_tanmatsu_leave();
+}
+
+void app_main(void) {
+    const bool crashed = tpk_crashlog_pending();
+
+    esp_err_t res = nvs_flash_init();
+    if (res == ESP_ERR_NVS_NO_FREE_PAGES || res == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        nvs_flash_erase();
+        nvs_flash_init();
+    }
+
+    const bsp_configuration_t bsp_configuration = {
+        .display =
+            {
+                .requested_color_format = BSP_DISPLAY_COLOR_FORMAT_16_565RGB,
+                .num_fbs                = 2,
+            },
+    };
+    if (bsp_device_initialize(&bsp_configuration) != ESP_OK) {
+        ESP_LOGE(TAG, "BSP init failed");
+        return;
+    }
+
+    const bool have_card = mount_sd_card() == ESP_OK;
+    if (have_card) {
+        mkdir(DATA_DIR, 0777);
+        tpk_sdlog_start(DATA_DIR "/log.txt", DATA_DIR "/log.old.txt");
+    }
+    const esp_app_desc_t* app = esp_app_get_description();
+    char                  elf[17];
+    esp_app_get_elf_sha256(elf, sizeof(elf));
+    ESP_LOGI(TAG, "Doom shootout: Crispy Doom %s, ELF %s", app->version, elf);
+
+    tpk_crashlog_report();
+    tpk_crashlog_report_stall();
+    tpk_sdlog_flush();
+    if (crashed) {
+        tpk_sdlog_stop();
+        bsp_device_restart_to_launcher();
+        return;
+    }
+    if (!have_card) {
+        ESP_LOGE(TAG, "No SD card");
+        bsp_device_restart_to_launcher();
+        return;
+    }
+    tpk_crashlog_watch();
+    redirect_stdio();
+    read_args();
+
+    xTaskCreatePinnedToCore(heartbeat_task, "beat", 4096, NULL, 2, NULL, 1);
+    // The game's stack in internal RAM if it fits, else in PSRAM.
+    if (xTaskCreatePinnedToCore(doom_task, "doom", 65536, NULL, 5, NULL, 0) != pdPASS) {
+        ESP_LOGW(TAG, "No internal RAM for the game stack: it goes to PSRAM");
+        xTaskCreatePinnedToCoreWithCaps(doom_task, "doom", 65536, NULL, 5, NULL, 0, MALLOC_CAP_SPIRAM);
+    }
+}

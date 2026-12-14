@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Crispy Doom sizes its static arrays for 1280x400 (MAXWIDTH x MAXHEIGHT):
+# about 2.3 MB of .bss, more than internal RAM holds. The engine's .bss goes
+# to PSRAM (CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y); the port's own
+# files keep theirs in internal RAM. Scheme from tanmatsu-quake.
+
+[scheme:crispy_extram_bss]
+entries:
+    bss -> extern_ram
+    common -> extern_ram
+
+[mapping:crispy]
+archive: libcrispy.a
+entries:
+    if SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY = y:
+        * (crispy_extram_bss)
+        i_video_tanmatsu (default)
+        i_input_tanmatsu (default)
+        i_timer_tanmatsu (default)
+        i_sound_tanmatsu (default)

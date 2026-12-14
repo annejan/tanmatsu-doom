@@ -1,0 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+// SPDX-License-Identifier: GPL-2.0-or-later
+#pragma once
+#include "SDL.h"
