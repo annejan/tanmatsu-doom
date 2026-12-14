@@ -44,6 +44,7 @@ extern volatile uint32_t crispy_frames;
 extern volatile int64_t  crispy_convert_us;
 void crispy_main(int argc, char** argv);
 extern const char* const crispy_tanmatsu_game;  // "doom", "heretic" or "hexen"
+void I_TanmatsuStopInput(void);                 // i_input_tanmatsu.c: USB host
 
 static esp_err_t mount_sd_card(void) {
     esp_err_t err = ESP_FAIL;
@@ -62,6 +63,7 @@ void crispy_tanmatsu_leave(void) {
     fflush(stdout);
     fflush(stderr);
     ESP_LOGI(TAG, "Leaving");
+    I_TanmatsuStopInput();
     tpk_display_present_wait_ms(500);
     tpk_sdlog_flush();
     tpk_sdlog_stop();
