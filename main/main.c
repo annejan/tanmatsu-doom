@@ -7,14 +7,18 @@
 // ("timed N gametics in M realtics") lands in /sd/doom/log.txt.
 //
 // Arguments: /sd/doom/args.txt (Heretic: args-heretic.txt, Hexen:
-// args-hexen.txt) if it exists (one line, split on spaces), else
-// "-iwad /sd/doom/doom1.wad" (heretic.wad, hexen.wad). Add -hires and -wide for 640x400 and
-// widescreen (see components/crispy/port/i_video_tanmatsu.c).
+// args-hexen.txt) if it exists (one line, split on spaces), else the game
+// picker (game_picker.c): the IWADs on the card, a list on the panel when
+// there is more than one. Each game gets its own folder for configuration
+// and saves (/sd/doom/doom2/ and so on), also from args.txt when it names
+// the -iwad. Add -hires and -wide for 640x400 and widescreen (see
+// components/crispy/port/i_video_tanmatsu.c).
 
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 
 #include "badge_hid_host.h"
@@ -27,6 +31,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "game_picker.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/idf_additions.h"
@@ -44,6 +49,7 @@ extern volatile uint32_t crispy_frames;
 extern volatile int64_t  crispy_convert_us;
 void crispy_main(int argc, char** argv);
 extern const char* const crispy_tanmatsu_game;  // "doom", "heretic" or "hexen"
+void I_TanmatsuStopInput(void);                 // i_input_tanmatsu.c: USB host
 
 static esp_err_t mount_sd_card(void) {
     esp_err_t err = ESP_FAIL;
@@ -62,6 +68,7 @@ void crispy_tanmatsu_leave(void) {
     fflush(stdout);
     fflush(stderr);
     ESP_LOGI(TAG, "Leaving");
+    I_TanmatsuStopInput();
     tpk_display_present_wait_ms(500);
     tpk_sdlog_flush();
     tpk_sdlog_stop();
@@ -92,49 +99,108 @@ static void redirect_stdio(void) {
     }
 }
 
+#define MAX_ARGS 40
 static int   doom_argc;
-static char* doom_argv[24];
+static char* doom_argv[MAX_ARGS];
 
-static void read_args(void) {
-    static char line[512];
+static bool has_arg(const char* name) {
+    for (int i = 1; i < doom_argc; i++) {
+        if (strcasecmp(doom_argv[i], name) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void add_arg(char* arg) {
+    if (doom_argc < MAX_ARGS - 1) {
+        doom_argv[doom_argc++] = arg;
+    }
+}
+
+// The game's own folder for its configuration and saves, unless the
+// arguments name them already.
+static void add_game_folder(game_choice_t* choice) {
+    mkdir(choice->folder, 0777);
+    if (!has_arg("-savedir")) {
+        add_arg("-savedir");
+        add_arg(choice->folder);
+    }
+    if (!has_arg("-config")) {
+        add_arg("-config");
+        add_arg(choice->config);
+    }
+    if (!has_arg("-extraconfig")) {
+        add_arg("-extraconfig");
+        add_arg(choice->extraconfig);
+    }
+}
+
+// False: no game to start (the picker said so on the panel), or the player
+// left the picker.
+static bool read_args(void) {
+    static char          line[512];
+    static game_choice_t choice;
     doom_argv[doom_argc++] = DATA_DIR "/crispy";
     // Doom reads args.txt; Heretic and Hexen read args-heretic.txt and
     // args-hexen.txt, so the three apps can share the folder.
-    static char args_path[64], iwad_path[64];
+    static char args_path[64];
     const bool  is_doom = strcmp(crispy_tanmatsu_game, "doom") == 0;
     snprintf(args_path, sizeof(args_path), is_doom ? DATA_DIR "/args.txt" : DATA_DIR "/args-%s.txt",
              crispy_tanmatsu_game);
-    snprintf(iwad_path, sizeof(iwad_path), DATA_DIR "/%s.wad", is_doom ? "doom1" : crispy_tanmatsu_game);
-    ESP_LOGI(TAG, "Game %s, arguments from %s", crispy_tanmatsu_game, args_path);
     FILE* f = fopen(args_path, "r");
     if (f != NULL && fgets(line, sizeof(line), f) != NULL) {
-        for (char* tok = strtok(line, " \t\r\n"); tok != NULL && doom_argc < 23; tok = strtok(NULL, " \t\r\n")) {
+        ESP_LOGI(TAG, "Game %s, arguments from %s (no picker)", crispy_tanmatsu_game, args_path);
+        for (char* tok = strtok(line, " \t\r\n"); tok != NULL && doom_argc < MAX_ARGS - 10;
+             tok = strtok(NULL, " \t\r\n")) {
             doom_argv[doom_argc++] = tok;
         }
-    } else {
-        doom_argv[doom_argc++] = "-iwad";
-        doom_argv[doom_argc++] = iwad_path;
-    }
-    if (f != NULL) {
+        const char* iwad = NULL;
+        for (int i = 1; i + 1 < doom_argc; i++) {
+            if (strcasecmp(doom_argv[i], "-iwad") == 0) {
+                iwad = doom_argv[i + 1];
+            }
+        }
+        if (iwad != NULL && game_picker_folder_for_iwad(crispy_tanmatsu_game, iwad, &choice)) {
+            add_game_folder(&choice);
+        } else if (!has_arg("-savedir")) {
+            // Crispy's own save folder is "" here (its configuration folder
+            // is the program's folder), and the card has no current folder.
+            add_arg("-savedir");
+            add_arg(DATA_DIR);
+        }
         fclose(f);
+    } else {
+        if (f != NULL) {
+            fclose(f);
+        }
+        if (!game_picker_choose(crispy_tanmatsu_game, &choice)) {
+            return false;
+        }
+        ESP_LOGI(TAG, "Game %s: %s, %s%s%s%s%s", crispy_tanmatsu_game, choice.title, choice.iwad,
+                 choice.file[0] ? " + " : "", choice.file, choice.addons[0] ? ", crispy adds " : "",
+                 choice.addons);
+        add_arg("-iwad");
+        add_arg(choice.iwad);
+        if (choice.file[0] != '\0') {
+            add_arg("-file");
+            add_arg(choice.file);
+        }
+        add_game_folder(&choice);
     }
     // Crispy's zone asks for 32 MiB and halves nothing: it tries one MiB less
     // until malloc gives it. That takes nearly all PSRAM, and a second zone
     // (twice as big) can never come. A fixed 16 MiB leaves room for the rest.
-    bool have_mb = false;
-    for (int i = 1; i < doom_argc; i++) {
-        if (strcmp(doom_argv[i], "-mb") == 0) {
-            have_mb = true;
-        }
-    }
-    if (!have_mb && doom_argc < 21) {
-        doom_argv[doom_argc++] = "-mb";
-        doom_argv[doom_argc++] = "16";
+    if (!has_arg("-mb")) {
+        add_arg("-mb");
+        add_arg("16");
     }
     doom_argv[doom_argc] = NULL;
     for (int i = 0; i < doom_argc; i++) {
         ESP_LOGI(TAG, "arg %d: %s", i, doom_argv[i]);
     }
+    tpk_sdlog_flush();
+    return true;
 }
 
 static void heartbeat_task(void* arg) {
@@ -212,7 +278,10 @@ void app_main(void) {
     }
     tpk_crashlog_watch();
     redirect_stdio();
-    read_args();
+    if (!read_args()) {
+        crispy_tanmatsu_leave();
+        return;
+    }
 
     xTaskCreatePinnedToCore(heartbeat_task, "beat", 4096, NULL, 2, NULL, 1);
     // The game's stack in internal RAM if it fits, else in PSRAM.

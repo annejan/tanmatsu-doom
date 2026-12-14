@@ -36,7 +36,7 @@ list(APPEND SRCS ${GAME_SRCS})
 idf_component_register(SRCS ${SRCS}
     INCLUDE_DIRS port port/sdl port/textscreen ${CRISPY} ${CRISPY}/${GAME}
     LDFRAGMENTS linker.lf
-    PRIV_REQUIRES badge-bsp esp_timer esp_driver_ppa tpk_display tpk_sdlog tpk_crashlog)
+    PRIV_REQUIRES badge-bsp esp_timer esp_driver_ppa tpk_badge_hid tpk_display tpk_sdlog tpk_crashlog)
 string(TOUPPER ${GAME} GAME_UPPER)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE HAVE_CONFIG_H CRISPY_GAME_${GAME_UPPER} CRISPY_GAME_NAME="${GAME}")
 # Upstream files that call SDL or string functions without the header.
