@@ -10,9 +10,8 @@
 // 1.2:1 pixels and rotates it onto the panel on core 1. The newest picture
 // wins; there is no wait for the panel.
 //
-// Command line: -hires or -lores, -wide or -nowide. Without them: 320x200,
-// not wide, whatever the configuration file says (the shootout compares like
-// with like).
+// Command line: -hires or -lores, -wide or -nowide override the configuration
+// file (Crispy's menu writes it). Defaults: i_main_tanmatsu.c.
 
 #include <limits.h>
 #include <math.h>
@@ -25,6 +24,8 @@
 #include "d_loop.h"
 #include "deh_str.h"
 #include "doomtype.h"
+#include "driver/ppa.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -92,9 +93,13 @@ static boolean  noblit;
 static boolean  display_fps_dots;
 static boolean  palette_to_set;
 static byte     palette_rgb[256][3];
-static uint16_t lut[256];
 
 static uint16_t* pictures[3];
+
+// The PPA path of I_FinishUpdate (below).
+static DRAM_ATTR uint32_t    clut[256];
+static ppa_client_handle_t   blend_client;
+static int                   convert_mode;  // 0 by size, 1 CPU, 2 PPA
 static unsigned  next_picture;
 
 // Frame statistics, for the heartbeat in i_main_tanmatsu.c.
@@ -191,9 +196,10 @@ static void set_picture_size(void) {
 }
 
 // Before the zone takes its 16 MiB: the 8-bit screen and three pictures at
-// the largest size (1280x400), about 3.5 MB of PSRAM.
+// the largest size (1280x400), about 3.5 MB of PSRAM. The screen is aligned
+// to the 128-byte cache line: the PPA reads it.
 void I_TanmatsuAllocScreens(void) {
-    I_VideoBuffer = heap_caps_malloc(MAXWIDTH * MAXHEIGHT, MALLOC_CAP_SPIRAM);
+    I_VideoBuffer = heap_caps_aligned_alloc(128, MAXWIDTH * MAXHEIGHT, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
     for (int i = 0; i < 3; i++) {
         pictures[i] = tpk_display_alloc_buffer(MAXWIDTH, MAXHEIGHT);
     }
@@ -202,14 +208,15 @@ void I_TanmatsuAllocScreens(void) {
 void I_InitGraphics(void) {
     if (M_ParmExists("-hires")) {
         crispy->hires = 1;
-    } else {
+    } else if (M_ParmExists("-lores")) {
         crispy->hires = 0;
     }
     if (M_ParmExists("-wide")) {
         crispy->widescreen = RATIO_MATCH_SCREEN;
-    } else {
+    } else if (M_ParmExists("-nowide")) {
         crispy->widescreen = RATIO_ORIG;
     }
+    crispy->hires = crispy->hires ? 1 : 0;  // no 1280-wide quad resolution here
 
     I_GetScreenDimensions();
     V_Init();
@@ -225,6 +232,15 @@ void I_InitGraphics(void) {
             I_Error("The display did not start");
         }
         I_TanmatsuInitInput();
+        convert_mode = M_ParmExists("-cpuconvert") ? 1 : M_ParmExists("-ppaconvert") ? 2 : 0;
+        const ppa_client_config_t config = {
+            .oper_type             = PPA_OPERATION_BLEND,
+            .max_pending_trans_num = 1,
+        };
+        if (ppa_register_client(&config, &blend_client) != ESP_OK) {
+            ESP_LOGW(TAG, "No PPA blend client: the CPU converts");
+            blend_client = NULL;
+        }
     }
     set_picture_size();
 
@@ -282,6 +298,67 @@ void I_UpdateFracTic(void) {
 void I_StartDisplay(void) {}
 void I_UpdateNoBlit(void) {}
 
+// 8-bit to RGB565 through the table: four pixels per 32-bit load, the table in
+// internal RAM, the loop in IRAM (display.md, "8-bit games: convert through a
+// table"). n is a multiple of 4 (every screen width is).
+static DRAM_ATTR uint16_t lut_i[256];
+static void IRAM_ATTR __attribute__((noinline)) convert(uint16_t* restrict dst, const uint8_t* restrict src, int n) {
+    const uint32_t* s4 = (const uint32_t*)src;
+    uint32_t*       d2 = (uint32_t*)dst;
+    for (int i = 0; i < n / 4; i++) {
+        const uint32_t p = s4[i];
+        d2[2 * i]        = lut_i[p & 0xff] | ((uint32_t)lut_i[(p >> 8) & 0xff] << 16);
+        d2[2 * i + 1]    = lut_i[(p >> 16) & 0xff] | ((uint32_t)lut_i[p >> 24] << 16);
+    }
+}
+
+// Larger screens (hires): the PPA's blend engine reads the 8-bit screen as L8
+// through a 256-entry table (components/esp_driver_ppa, from
+// tanmatsu-descent). Below PPA_MIN_PIXELS the CPU loop is as quick.
+// -cpuconvert and -ppaconvert force one way, for measuring.
+#define PPA_MIN_PIXELS 100000
+
+static boolean ppa_convert(uint16_t* dst, const uint8_t* src, int w, int h) {
+    if (blend_client == NULL) {
+        return false;
+    }
+    const ppa_in_pic_blk_config_t in = {
+        .buffer   = (void*)src,
+        .pic_w    = (uint32_t)w,
+        .pic_h    = (uint32_t)h,
+        .block_w  = (uint32_t)w,
+        .block_h  = (uint32_t)h,
+        .blend_cm = PPA_BLEND_COLOR_MODE_A8,  // read as L8 through clut
+    };
+    const ppa_blend_oper_config_t op = {
+        .in_bg = in,
+        .in_fg = in,
+        .out =
+            {
+                .buffer      = dst,
+                .buffer_size = ((size_t)w * h * 2 + 127) & ~(size_t)127,  // tpk_display_alloc_buffer()
+                .pic_w       = (uint32_t)w,
+                .pic_h       = (uint32_t)h,
+                .blend_cm    = PPA_BLEND_COLOR_MODE_RGB565,
+            },
+        .bg_alpha_update_mode = PPA_ALPHA_FIX_VALUE,
+        .bg_alpha_fix_val     = 255,
+        .fg_alpha_update_mode = PPA_ALPHA_FIX_VALUE,
+        .fg_alpha_fix_val     = 255,
+        .mode                 = PPA_TRANS_MODE_BLOCKING,
+    };
+    ppa_blend_set_l8_clut(clut);
+    const esp_err_t res = ppa_do_blend(blend_client, &op);
+    ppa_blend_set_l8_clut(NULL);
+    if (res != ESP_OK) {
+        ESP_LOGW(TAG, "PPA blend failed (%s): the CPU converts from now on", esp_err_to_name(res));
+        ppa_unregister_client(blend_client);
+        blend_client = NULL;
+        return false;
+    }
+    return true;
+}
+
 static uint16_t* free_picture(void) {
     for (;;) {
         for (int i = 0; i < 3; i++) {
@@ -334,19 +411,18 @@ void I_FinishUpdate(void) {
     const int64_t t0 = esp_timer_get_time();
     if (palette_to_set) {
         for (int i = 0; i < 256; i++) {
-            lut[i] = (uint16_t)(((palette_rgb[i][0] >> 3) << 11) | ((palette_rgb[i][1] >> 2) << 5) |
-                                (palette_rgb[i][2] >> 3));
+            lut_i[i] = (uint16_t)(((palette_rgb[i][0] >> 3) << 11) | ((palette_rgb[i][1] >> 2) << 5) |
+                                  (palette_rgb[i][2] >> 3));
+            clut[i]  = 0xFF000000u | ((uint32_t)palette_rgb[i][0] << 16) | ((uint32_t)palette_rgb[i][1] << 8) |
+                      palette_rgb[i][2];
         }
         palette_to_set = false;
     }
     uint16_t*      pic = free_picture();
-    const uint8_t* src = I_VideoBuffer;
-    const int      n   = SCREENWIDTH * SCREENHEIGHT;
-    for (int i = 0; i < n; i += 4) {
-        pic[i]     = lut[src[i]];
-        pic[i + 1] = lut[src[i + 1]];
-        pic[i + 2] = lut[src[i + 2]];
-        pic[i + 3] = lut[src[i + 3]];
+    const int n       = SCREENWIDTH * SCREENHEIGHT;
+    const boolean ppa = convert_mode == 2 || (convert_mode == 0 && n >= PPA_MIN_PIXELS);
+    if (!ppa || !ppa_convert(pic, I_VideoBuffer, SCREENWIDTH, SCREENHEIGHT)) {
+        convert(pic, I_VideoBuffer, n);
     }
     tpk_display_present_async(pic);
     crispy_convert_us += esp_timer_get_time() - t0;

@@ -9,3 +9,4 @@ dependencies.lock
 *.wad
 *.WAD
 badgelink/
+.claude/
