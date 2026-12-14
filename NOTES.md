@@ -100,6 +100,15 @@
 3. TaDoom: may I offer cavac a pull request for its display path (RGB565 + PPA + -O2)?
 4. Push to github.com/annejan/tanmatsu-doom (public) once it plays?
 
+## Playtest brief for the human (build 6 or later)
+
+Before: copy DOOM.WAD and DOOM2.WAD to /doom on the card, delete /doom/args.txt.
+1. Start Doom: a list of games appears. Pick one with the arrows and Enter.
+2. Play a level: arrows, Ctrl fire, middle space bar use, Alt strafe, Shift run. Music and sounds?
+3. Esc > Options > Crispness: try "High Resolution Rendering" on and off. Smooth?
+4. A USB pad or mouse, if one is at hand.
+5. Power button: back to the launcher. Start again: are your settings kept?
+
 ## Decisions (2026-12-14, after "Let's go .. best doom ever on Tanmatsu")
 
 - Base: Crispy Doom 4556710, unchanged submodule `components/crispy/crispy-doom`;
