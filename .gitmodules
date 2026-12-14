@@ -1,0 +1,6 @@
+[submodule "components/crispy/crispy-doom"]
+	path = components/crispy/crispy-doom
+	url = https://github.com/fabiangreffrath/crispy-doom
+[submodule "port-kit"]
+	path = port-kit
+	url = https://github.com/annejan/tanmatsu-port-kit

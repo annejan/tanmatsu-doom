@@ -10,8 +10,8 @@ DEVICE ?= tanmatsu
 PORT ?= /dev/ttyACM0
 
 # Application metadata
-APP_SLUG ?= com.annejan.$(GAME)-crispy
-APP_TITLE ?= Shootout: Crispy $(GAME)
+APP_SLUG ?= com.annejan.doom
+APP_TITLE ?= Doom
 APP_REVISION ?= 1
 APP_DIR ?= /int/apps/$(APP_SLUG)
 
@@ -91,4 +91,4 @@ clean:
 fullclean: clean
 	rm -rf build managed_components
 
-include $(HOME)/Projects/tanmatsu-port-kit/port-kit.mk
+include port-kit/port-kit.mk

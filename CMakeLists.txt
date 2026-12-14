@@ -4,6 +4,6 @@
 cmake_minimum_required(VERSION 3.10)
 # The port kit's components. A port that pins the kit as a submodule at
 # port-kit/ writes ${CMAKE_CURRENT_LIST_DIR}/port-kit/components here.
-set(EXTRA_COMPONENT_DIRS $ENV{HOME}/Projects/tanmatsu-port-kit/components)
+set(EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/port-kit/components)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(application)

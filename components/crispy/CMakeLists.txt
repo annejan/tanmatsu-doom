@@ -5,7 +5,7 @@
 # candidates/crispy-doom. Its SDL platform files are left out and replaced by
 # port/; port/sdl/ holds the few SDL names the engine files still use.
 # GAME (doom, heretic or hexen) comes from the Makefile.
-set(CRISPY ${CMAKE_CURRENT_LIST_DIR}/../../../../candidates/crispy-doom/src)
+set(CRISPY ${CMAKE_CURRENT_LIST_DIR}/crispy-doom/src)
 if(NOT DEFINED GAME)
     set(GAME doom)
 endif()
