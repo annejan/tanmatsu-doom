@@ -100,6 +100,14 @@
 3. TaDoom: may I offer cavac a pull request for its display path (RGB565 + PPA + -O2)?
 4. Push to github.com/annejan/tanmatsu-doom (public) once it plays?
 
+## TaDoom patch for cavac (local, not offered yet: question 3)
+
+candidates/tanmatsu-tadoom, branch faster-present (6db482f on 2118383): RGB565 framebuffer
+and BSP format, palette as RGB565 in DRAM, per-column row offsets, two 32-bit stores per
+four pixels, CONFIG_COMPILER_OPTIMIZATION_PERF. Branch faster-present-bench adds the local
+BENCH timer; bins/tadoom-fastpresent-bench.bin. Baseline: 10.9 fps (-Og), 14.5 (-O2 only),
+present 80.7 / 59 ms. To measure in a short claim.
+
 ## Playtest brief for the human (build 6 or later)
 
 Before: copy DOOM.WAD and DOOM2.WAD to /doom on the card, delete /doom/args.txt.
