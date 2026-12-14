@@ -68,3 +68,4 @@
   main/i_video_tanmatsu.c:317-357 (2118383). Badge: yes. Belongs: display.md.
 - console_read's `until` regex "timed" also matches "-timedemo" in an argument log line:
   use "timed [0-9]". Badge: yes. Belongs: diagnostics.md.
+- Write-up: docs/shootout.html, published https://claude.ai/artifact/GamMi7ntQgox8HiGfjst6v (private to owner).
