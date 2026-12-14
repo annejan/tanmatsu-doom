@@ -1,0 +1,10 @@
+candidates/
+bins/
+build/
+managed_components/
+sdkconfig_*
+dependencies.lock
+.IDF_PATH
+.IDF_TOOLS_PATH
+*.wad
+*.WAD
