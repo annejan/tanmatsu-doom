@@ -814,7 +814,7 @@ void I_TanmatsuPollInput(void) {
         // I_Quit runs crispy's exit functions (the configuration is saved)
         // and calls exit(), which main.c turns into the way back.
         quitting = true;
-        ESP_LOGI(TAG, "Power button: quitting");
+        ESP_LOGI(TAG, "%s: quitting", quit_requested ? "-quitafter" : "Power button");
         I_Quit();
     }
 

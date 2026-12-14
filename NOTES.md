@@ -138,6 +138,14 @@ Before: copy DOOM.WAD and DOOM2.WAD to /doom on the card, delete /doom/args.txt.
   0.1-0.2 ms per block; 0 gaps, 0 slow blocks; internal RAM 30259 free, PSRAM 6.56 MB free
   (zone 16 MiB). -quitafter reached the launcher. The microphone heard nothing over the room
   at volume 15.
+- b6 (ae61598): review fixes. Heretic first boot 2026-12-15 00:5x, heretic1.wad shareware
+  (/sd/heretic), attract demo 60 s, volume 15: 50 to 51 frames/s made and shown, convert 2.4 ms;
+  music 2.4-4.0 ms per block = 21-34% of core 1; effects up to 8 channels; 0 gaps; internal RAM
+  76435 free, PSRAM 5.70 MB free. -quitafter now asks the game: I_Quit 130 ms later, config
+  saved, then the launcher. Steam's Heretic + Hexen has the DOS WADs in dos/base/: HERETIC.WAD
+  1.3 (66d686b1...), HEXEN.WAD 1.1 (abb033ca...), HEXDD.WAD (78d5898e...).
+- AppFS rule from 2026-12-15 (broker): remove com.annejan.doom/.heretic/.hexen before each
+  badge_release unless the human keeps one for a playtest.
 
 ## Review of the merged port (2026-12-15, reviewer agent)
 
