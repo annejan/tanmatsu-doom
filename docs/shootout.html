@@ -107,6 +107,24 @@ td:first-child{font-weight:600}
 </div>
 </section>
 
+<section class="band alt">
+<div class="wrap">
+<h2>After the shootout: one night later</h2>
+<p>The proposal went ahead on 14 December. By the next morning, Crispy Doom ran Doom, Heretic and Hexen on the badge, from one source tree with an unmodified upstream. Each is its own launcher app.</p>
+<table class="stack">
+<thead><tr><th>Game</th><th>On the badge</th><th>Music on the second core</th></tr></thead>
+<tbody>
+<tr><td>Doom (shareware, attract demo)</td><td>50 to 57 fps shown; <code>-timedemo demo1</code> 63 fps</td><td>14 to 33%</td></tr>
+<tr><td>Heretic (shareware)</td><td>50 fps</td><td>21 to 34%</td></tr>
+<tr><td>Hexen 1.1, MAP01</td><td>39 to 54 fps</td><td>20 to 35%</td></tr>
+</tbody>
+</table>
+<p>The default picture is 320x200 drawn 400 wide. Crispy's interpolation shows it at up to 60 fps on the 800x480 panel. Crispy's sharp 800x400 mode now goes through the PPA's palette lookup, at 24 fps. Music is Crispy's own OPL player with the WAD's GENMIDI bank, as in TaDoom, on DOSBox's OPL3 emulator. Effects mix in 32 channels, with no audio gaps in any run.</p>
+<p>Hexen found the one real surprise: its 218 sound effects are 3.2 million samples. Kept as 16-bit, they filled PSRAM, and the first level failed to load. Kept as 8-bit, as they are in the WAD, they leave 3.4 MB free during play.</p>
+<p>TaDoom's display path, with an RGB565 framebuffer, a palette in internal RAM, word-sized stores and <code>-O2</code>, timed <strong>23.4 fps</strong> in the same <code>demo1</code> run, against 10.9 before. That is a small patch, and it is ready if cavac wants it.</p>
+</div>
+</section>
+
 <section class="band thanks">
 <div class="wrap">
 <h2>Thank you, cavac</h2>
