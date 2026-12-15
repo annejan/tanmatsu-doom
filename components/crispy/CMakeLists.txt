@@ -22,7 +22,7 @@ set(DEH_FILES deh_io deh_main deh_mapping deh_text)
 
 set(SRCS port/i_main_tanmatsu.c port/i_video_tanmatsu.c port/i_input_tanmatsu.c
          port/i_sound_tanmatsu.c port/i_timer_tanmatsu.c port/sdl_tanmatsu.c
-         port/i_stubs_tanmatsu.c)
+         port/i_stubs_tanmatsu.c port/i_volume_tanmatsu.c)
 # Sound: crispy's OPL music (i_oplmusic.c, opl/) on the port's OPL driver and
 # the DOSBox OPL3 emulator (components/dbopl); effects in i_sound_tanmatsu.c.
 list(APPEND SRCS port/opl_tanmatsu.c ${CRISPY}/i_oplmusic.c ${CRISPY_OPL}/opl.c ${CRISPY_OPL}/opl_queue.c)

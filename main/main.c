@@ -72,6 +72,39 @@ static esp_err_t mount_sd_card(void) {
 
 static TaskHandle_t doom_handle;
 
+// The volume keys' level (i_volume_tanmatsu.c), kept between runs in
+// volume.txt; not when -volume set it for this run. -2: nothing to save
+// (sound not started yet, or -volume given).
+#define VOLUME_FILE DATA_DIR "/volume.txt"
+static int volume_loaded = -2;
+
+static void volume_load(void) {
+    volume_loaded = tpk_audio_get_volume();
+    FILE* f = fopen(VOLUME_FILE, "r");
+    if (f == NULL) {
+        return;
+    }
+    int v;
+    if (fscanf(f, "%d", &v) == 1 && v >= 0 && v <= 100) {
+        volume_loaded = v;
+        tpk_audio_set_volume(v);
+        ESP_LOGI(TAG, "Volume %d (volume.txt)", v);
+    }
+    fclose(f);
+}
+
+static void volume_save(void) {
+    const int v = tpk_audio_get_volume();
+    if (volume_loaded == -2 || v == volume_loaded) {
+        return;
+    }
+    FILE* f = fopen(VOLUME_FILE, "w");
+    if (f != NULL) {
+        fprintf(f, "%d\n", v);
+        fclose(f);
+    }
+}
+
 // The way back to the launcher, once: a second caller (the power button
 // pressed again while exit() runs) waits here for the restart.
 void crispy_tanmatsu_leave(void) {
@@ -85,6 +118,7 @@ void crispy_tanmatsu_leave(void) {
     fflush(stdout);
     fflush(stderr);
     ESP_LOGI(TAG, "Leaving");
+    volume_save();
     crispy_sound_stop();
     I_TanmatsuStopInput();
     tpk_display_present_wait_ms(500);
@@ -340,7 +374,10 @@ void app_main(void) {
     const int volume = arg_value("-volume", -1);
     if (volume >= 0) {
         tpk_audio_set_volume(volume);
+        volume_loaded = -2;  // for this run only: not saved
         ESP_LOGI(TAG, "Volume %d", volume);
+    } else {
+        volume_load();
     }
     const int quit_after = arg_value("-quitafter", 0);
     if (quit_after > 0) {
