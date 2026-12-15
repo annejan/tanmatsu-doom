@@ -175,6 +175,10 @@ broker's AppFS rule): ask me, or `make install` (Doom), `make install GAME=heret
   Enter: start Esc: leave". The picker has no time-out: badge_recover after a look.
 - AppFS rule from 2026-12-15 (broker): remove com.annejan.doom/.heretic/.hexen before each
   badge_release unless the human keeps one for a playtest.
+- b9 (309b698): volume keys (5% steps, VOLUME n% message, /sd/doom/volume.txt). Not pressed yet.
+  - SIGIL II, 2026-12-15 ~14:10: -iwad doom.wad -file sigil2.wad (KEX 42 MB): "merging
+    sigil2.wad", D_INTRO and D_E6M1 from sigil2.wad, E6M1 attract demo; 27-49 fps (36-49 once
+    in play), music 34-39% of core 1, 8 channels, 0 gaps; PSRAM 5.41 MB free in the level.
 
 ## Review of the merged port (2026-12-15, reviewer agent)
 

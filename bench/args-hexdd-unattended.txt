@@ -1,0 +1,1 @@
+-iwad /sd/hexen/hexen.wad -file /sd/hexen/hexdd.wad -volume 15 -quitafter 45

@@ -1,0 +1,1 @@
+-iwad /sd/doom/plutonia.wad -volume 15 -quitafter 45
