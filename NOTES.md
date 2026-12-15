@@ -156,7 +156,10 @@ Before: copy DOOM.WAD and DOOM2.WAD to /doom on the card, delete /doom/args.txt.
   music and title at 35 fps, then MAP01 failed: "I_Realloc: failed on reallocation of 1644800
   bytes", exit(-1), back to the launcher. 245 effects cached left 1.68 MB PSRAM (Doom 8.0 MB,
   Heretic 7.1 MB).
-- b8 (9cbd710): 8-bit effects stay 8-bit (Hexen saves 3.2 MB). Not on the badge yet.
+- b8 (9cbd710): 8-bit effects stay 8-bit (Hexen saves 3.2 MB). Badge 2026-12-15 ~01:40,
+  Hexen MAP01 demo, 60 s: PSRAM 5.28 MB free after the effects (was 1.68), 3.45 MB in the
+  level; 39 to 54 frames/s made; music 20-35% of core 1, effects up to 8 channels, 0 gaps;
+  -quitafter to the launcher. All three games now run on the badge.
 - AppFS rule from 2026-12-15 (broker): remove com.annejan.doom/.heretic/.hexen before each
   badge_release unless the human keeps one for a playtest.
 
