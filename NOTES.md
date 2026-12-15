@@ -90,18 +90,23 @@
 
 ## Questions for the human (overnight 2026-12-14/15; work goes on without the answers)
 
-1. Heretic and Hexen as three launcher apps (Doom, Heretic, Hexen) built from this one
-   tree with `GAME=`, or one binary for all (needs `ld -r` + `objcopy` symbol hiding,
-   about 2.5 MB). Default taken: three apps.
+1. One launcher entry? The human (2026-12-15): "probably one launcher". Measured: one binary
+   does not fit as is. Each engine has about 205 KB of .data in internal RAM (dram1 164 KB +
+   dram0 41 KB; about 30 KB free with one engine) and 2.4 MB of .bss in PSRAM (Hexen needs
+   about 3.45 MB free in a level). Ways: engines as loadable modules from the SD card
+   (GraceLoader-style, kbelf), or a linker OVERLAY for .data and .bss. Open: three apps for
+   v0.1.0 and modules after, or modules first?
 2. ~~WADs on the card~~ Done 2026-12-15 by card reader: `/doom` has doom1, doom, doom2, tnt,
    plutonia, nerve, masterlevels, sigil, sigil2 (KEX rerelease, 42 MB with music), freedoom1/2;
    `/heretic` has heretic1 and heretic (DOS 1.3); `/hexen` has hexen and hexdd (DOS).
    Not yet seen on the badge: Final Doom, NERVE, Master Levels, SIGIL, SIGIL II, full Heretic,
    Deathkings.
-3. TaDoom: may I offer cavac a pull request for its display path (RGB565 + PPA + -O2)?
-4. Push to github.com/annejan/tanmatsu-doom (public) once it plays?
+3. ~~TaDoom PR~~ Yes (2026-12-15): nullislandspace/tanmatsu-tadoom#4 from annejan:faster-present.
+   The human saw the PR build on the panel: "looks good".
+4. ~~Push~~ Yes (2026-12-15): github.com/annejan/tanmatsu-doom, public; CI green. Tag v0.1.0
+   after the human plays the release build.
 
-## TaDoom patch for cavac (local, not offered yet: question 3)
+## TaDoom patch for cavac (PR #4)
 
 candidates/tanmatsu-tadoom, branch faster-present (6db482f on 2118383): RGB565 framebuffer
 and BSP format, palette as RGB565 in DRAM, per-column row offsets, two 32-bit stores per
