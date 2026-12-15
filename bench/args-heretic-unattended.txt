@@ -1,0 +1,1 @@
+-iwad /sd/heretic/heretic1.wad -volume 15 -quitafter 60
