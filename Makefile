@@ -10,7 +10,9 @@ DEVICE ?= tanmatsu
 PORT ?= /dev/ttyACM0
 
 # Application metadata: one app per game (GAME=doom, heretic or hexen), from
-# one source tree. metadata/ is Doom's; metadata/<game>/ the others'.
+# one source tree. metadata/ is Doom's: install-metadata (port kit) uploads it
+# for every GAME, so Heretic and Hexen show Doom's icon until the port kit
+# takes a metadata folder per app.
 GAME ?= doom
 APP_SLUG ?= com.annejan.$(GAME)
 APP_TITLE_doom := Doom
