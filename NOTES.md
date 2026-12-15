@@ -179,6 +179,11 @@ broker's AppFS rule): ask me, or `make install` (Doom), `make install GAME=heret
   - SIGIL II, 2026-12-15 ~14:10: -iwad doom.wad -file sigil2.wad (KEX 42 MB): "merging
     sigil2.wad", D_INTRO and D_E6M1 from sigil2.wad, E6M1 attract demo; 27-49 fps (36-49 once
     in play), music 34-39% of core 1, 8 channels, 0 gaps; PSRAM 5.41 MB free in the level.
+  - Deathkings, 2026-12-15 ~14:50: -iwad hexen.wad -file hexdd.wad: "merging hexdd.wad", MAP41
+    demo; 35-49 fps, music 22-34%, 8 channels, 0 gaps (1 slow block); PSRAM 3.45 MB free.
+  - Heretic 1.3 (Shadow of the Serpent Riders), 2026-12-15 ~14:55: E2M9 and E1M1 demos,
+    33-54 fps, music 16-30%, 0 gaps; PSRAM 5.83 MB free. exit(0) at 37 s through the menu: the
+    human quit it at the badge ("heretic ran, the quit was me").
 
 ## Review of the merged port (2026-12-15, reviewer agent)
 
