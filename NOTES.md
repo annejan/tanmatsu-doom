@@ -112,7 +112,9 @@ for the panel). Picture not checked with the camera.
 
 ## Playtest brief for the human (build 6 or later)
 
-Before: copy DOOM.WAD and DOOM2.WAD to /doom on the card, delete /doom/args.txt.
+Ready on the card (2026-12-15 02:10): /doom has doom.wad (Ultimate Doom), doom2.wad, doom1.wad;
+/heretic has heretic1.wad; /hexen has hexen.wad. No args files. The apps are not in AppFS (the
+broker's AppFS rule): ask me, or `make install` (Doom), `make install GAME=heretic`, `GAME=hexen`.
 1. Start Doom: a list of games appears. Pick one with the arrows and Enter.
 2. Play a level: arrows, Ctrl fire, middle space bar use, Alt strafe, Shift run. Music and sounds?
 3. Esc > Options > Crispness: try "High Resolution Rendering" on and off. Smooth?
@@ -162,6 +164,9 @@ Before: copy DOOM.WAD and DOOM2.WAD to /doom on the card, delete /doom/args.txt.
   Hexen MAP01 demo, 60 s: PSRAM 5.28 MB free after the effects (was 1.68), 3.45 MB in the
   level; 39 to 54 frames/s made; music 20-35% of core 1, effects up to 8 channels, 0 gaps;
   -quitafter to the launcher. All three games now run on the badge.
+- b8 picker, 2026-12-15 02:10, camera: "CRISPY DOOM / Which game?" lists The Ultimate Doom,
+  Doom II: Hell on Earth, Doom (shareware), "Saves: /sd/doom/doom", and "Up/Down: choose
+  Enter: start Esc: leave". The picker has no time-out: badge_recover after a look.
 - AppFS rule from 2026-12-15 (broker): remove com.annejan.doom/.heretic/.hexen before each
   badge_release unless the human keeps one for a playtest.
 
