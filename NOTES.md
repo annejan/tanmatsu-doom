@@ -99,8 +99,7 @@
 2. ~~WADs on the card~~ Done 2026-12-15 by card reader: `/doom` has doom1, doom, doom2, tnt,
    plutonia, nerve, masterlevels, sigil, sigil2 (KEX rerelease, 42 MB with music), freedoom1/2;
    `/heretic` has heretic1 and heretic (DOS 1.3); `/hexen` has hexen and hexdd (DOS).
-   Not yet seen on the badge: Final Doom, NERVE, Master Levels, SIGIL, SIGIL II, full Heretic,
-   Deathkings.
+   All seen on the badge 2026-12-15 (b9, see Builds).
 3. ~~TaDoom PR~~ Yes (2026-12-15): nullislandspace/tanmatsu-tadoom#4 from annejan:faster-present.
    The human saw the PR build on the panel: "looks good".
 4. ~~Push~~ Yes (2026-12-15): github.com/annejan/tanmatsu-doom, public; CI green. Tag v0.1.0
@@ -184,6 +183,13 @@ broker's AppFS rule): ask me, or `make install` (Doom), `make install GAME=heret
   - Heretic 1.3 (Shadow of the Serpent Riders), 2026-12-15 ~14:55: E2M9 and E1M1 demos,
     33-54 fps, music 16-30%, 0 gaps; PSRAM 5.83 MB free. exit(0) at 37 s through the menu: the
     human quit it at the badge ("heretic ran, the quit was me").
+  - Doom II, 2026-12-15 ~15:00: "[No Rest for the Living] adding NERVE.WAD", "[The Master
+    Levels] adding MASTERLEVELS.WAD" (KEX files); MAP11 demo 50-52 fps, music 12-25%, 0 gaps;
+    PSRAM 6.19 MB free.
+  - TNT, ~15:05: MAP01 demo 50-52 fps, music 15-25%, 0 gaps; PSRAM 6.27 MB free.
+  - Plutonia, ~15:10: MAP17 demo 45-55 fps, music 8-27%, 0 gaps; PSRAM 6.29 MB free.
+  Every WAD on the card has now started on the badge. Not tested unattended: NERVE and Master
+  Levels maps themselves (menu choice), SIGIL (1), Freedoom.
 
 ## Review of the merged port (2026-12-15, reviewer agent)
 
