@@ -60,12 +60,18 @@ void I_InitTimidityConfig(void) {}
 
 // ---------------------------------------------------------------- effects
 
-// A sound effect, converted once to 16-bit mono at its own rate, in PSRAM.
+// A sound effect, converted once to signed mono at its own rate, in PSRAM:
+// 8-bit sources stay 8 bits (Hexen's 218 sounds are 3.2 M samples: 6.4 MB as
+// 16-bit, which left too little for its levels), 16-bit ones stay 16.
 // Never freed: a channel the mixer holds may still point at it.
 typedef struct {
-    int16_t* pcm;
+    union {
+        int8_t*  pcm8;
+        int16_t* pcm16;
+    };
     uint32_t len;   // samples
     uint32_t rate;  // Hz
+    uint8_t  bits;  // 8 or 16
 } sfx_data_t;
 
 typedef struct {
@@ -137,18 +143,25 @@ static sfx_data_t* ConvertSfx(int lumpnum) {
     }
 
     const uint32_t count = length / (bits / 8);
-    sfx_data_t*    sfx   = heap_caps_malloc(sizeof(*sfx) + count * sizeof(int16_t), MALLOC_CAP_SPIRAM);
+    sfx_data_t*    sfx   = heap_caps_malloc(sizeof(*sfx) + count * (bits / 8), MALLOC_CAP_SPIRAM);
     if (sfx == NULL || samplerate == 0 || count == 0) {
         free(sfx);
         W_ReleaseLumpNum(lumpnum);
         return NULL;
     }
-    sfx->pcm  = (int16_t*)(sfx + 1);
     sfx->len  = count;
     sfx->rate = samplerate;
-    for (uint32_t i = 0; i < count; i++) {
-        sfx->pcm[i] = bits == 16 ? (int16_t)(samples[i * 2] | (samples[i * 2 + 1] << 8))
-                                 : (int16_t)((samples[i] | (samples[i] << 8)) - 32768);
+    sfx->bits = (uint8_t)bits;
+    if (bits == 16) {
+        sfx->pcm16 = (int16_t*)(sfx + 1);
+        for (uint32_t i = 0; i < count; i++) {
+            sfx->pcm16[i] = (int16_t)(samples[i * 2] | (samples[i * 2 + 1] << 8));
+        }
+    } else {
+        sfx->pcm8 = (int8_t*)(sfx + 1);
+        for (uint32_t i = 0; i < count; i++) {
+            sfx->pcm8[i] = (int8_t)(samples[i] ^ 0x80);  // unsigned to signed
+        }
     }
     W_ReleaseLumpNum(lumpnum);
     return sfx;
@@ -333,22 +346,31 @@ static IRAM_ATTR int MixSfx(int frames) {
             continue;
         }
         busy++;
-        const int16_t* pcm  = ch->sfx->pcm;
         const uint32_t len  = ch->sfx->len;
         uint32_t       pos  = ch->pos;
         uint32_t       frac = ch->frac;
         const int32_t  l = ch->left, r = ch->right;
-        for (int i = 0; i < frames && pos < len; i++) {
-            // Linear interpolation from the effect's rate (11025 Hz mostly).
-            const int32_t a = pcm[pos];
-            const int32_t b = pos + 1 < len ? pcm[pos + 1] : 0;
-            const int32_t s = a + (((b - a) * (int32_t)(frac >> 1)) >> 15);
-            mix[i * 2] += (s * l) >> 8;
-            mix[i * 2 + 1] += (s * r) >> 8;
-            frac += ch->step;
-            pos += frac >> 16;
-            frac &= 0xffff;
+        // Linear interpolation from the effect's rate (11025 Hz mostly).
+        // 8-bit samples are scaled to 16 bits by 256, as (x << 8).
+#define MIX_LOOP(PCM, SHIFT)                                                  \
+    for (int i = 0; i < frames && pos < len; i++) {                           \
+        const int32_t a = (int32_t)PCM[pos] << SHIFT;                         \
+        const int32_t b = pos + 1 < len ? (int32_t)PCM[pos + 1] << SHIFT : 0; \
+        const int32_t s = a + (((b - a) * (int32_t)(frac >> 1)) >> 15);      \
+        mix[i * 2] += (s * l) >> 8;                                           \
+        mix[i * 2 + 1] += (s * r) >> 8;                                       \
+        frac += ch->step;                                                     \
+        pos += frac >> 16;                                                    \
+        frac &= 0xffff;                                                       \
+    }
+        if (ch->sfx->bits == 16) {
+            const int16_t* pcm = ch->sfx->pcm16;
+            MIX_LOOP(pcm, 0)
+        } else {
+            const int8_t* pcm = ch->sfx->pcm8;
+            MIX_LOOP(pcm, 8)
         }
+#undef MIX_LOOP
         ch->pos  = pos;
         ch->frac = frac;
         if (pos >= len) {
