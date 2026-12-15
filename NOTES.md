@@ -93,10 +93,11 @@
 1. Heretic and Hexen as three launcher apps (Doom, Heretic, Hexen) built from this one
    tree with `GAME=`, or one binary for all (needs `ld -r` + `objcopy` symbol hiding,
    about 2.5 MB). Default taken: three apps.
-2. WADs on the card: copying by card reader is quickest (DOOM.WAD 12 MB, DOOM2.WAD 14.6 MB
-   take 3 to 4 min each over badgelink). Wanted in `/doom`: DOOM.WAD, DOOM2.WAD, TNT.WAD,
-   PLUTONIA.WAD, NERVE.WAD; `/hexen`: HEXEN.WAD, HEXDD.WAD. I upload one per short claim
-   when the queue is quiet.
+2. ~~WADs on the card~~ Done 2026-12-15 by card reader: `/doom` has doom1, doom, doom2, tnt,
+   plutonia, nerve, masterlevels, sigil, sigil2 (KEX rerelease, 42 MB with music), freedoom1/2;
+   `/heretic` has heretic1 and heretic (DOS 1.3); `/hexen` has hexen and hexdd (DOS).
+   Not yet seen on the badge: Final Doom, NERVE, Master Levels, SIGIL, SIGIL II, full Heretic,
+   Deathkings.
 3. TaDoom: may I offer cavac a pull request for its display path (RGB565 + PPA + -O2)?
 4. Push to github.com/annejan/tanmatsu-doom (public) once it plays?
 
