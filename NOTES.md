@@ -152,6 +152,11 @@ Before: copy DOOM.WAD and DOOM2.WAD to /doom on the card, delete /doom/args.txt.
   76435 free, PSRAM 5.70 MB free. -quitafter now asks the game: I_Quit 130 ms later, config
   saved, then the launcher. Steam's Heretic + Hexen has the DOS WADs in dos/base/: HERETIC.WAD
   1.3 (66d686b1...), HEXEN.WAD 1.1 (abb033ca...), HEXDD.WAD (78d5898e...).
+- b7 (305602f): Hexen first boot 2026-12-15 ~01:25, HEXEN.WAD 1.1 in /sd/hexen: start-up,
+  music and title at 35 fps, then MAP01 failed: "I_Realloc: failed on reallocation of 1644800
+  bytes", exit(-1), back to the launcher. 245 effects cached left 1.68 MB PSRAM (Doom 8.0 MB,
+  Heretic 7.1 MB).
+- b8 (9cbd710): 8-bit effects stay 8-bit (Hexen saves 3.2 MB). Not on the badge yet.
 - AppFS rule from 2026-12-15 (broker): remove com.annejan.doom/.heretic/.hexen before each
   badge_release unless the human keeps one for a playtest.
 
