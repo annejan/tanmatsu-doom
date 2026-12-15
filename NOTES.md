@@ -106,7 +106,9 @@ candidates/tanmatsu-tadoom, branch faster-present (6db482f on 2118383): RGB565 f
 and BSP format, palette as RGB565 in DRAM, per-column row offsets, two 32-bit stores per
 four pixels, CONFIG_COMPILER_OPTIMIZATION_PERF. Branch faster-present-bench adds the local
 BENCH timer; bins/tadoom-fastpresent-bench.bin. Baseline: 10.9 fps (-Og), 14.5 (-O2 only),
-present 80.7 / 59 ms. To measure in a short claim.
+present 80.7 / 59 ms. Badge 2026-12-15 ~01:55: timed 5026 gametics in 7518 realtics =
+23.4 fps (stock 10.9, 2.15x); present 33.2-33.4 ms a frame, steady (the blit seems to wait
+for the panel). Picture not checked with the camera.
 
 ## Playtest brief for the human (build 6 or later)
 
