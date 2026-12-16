@@ -34,6 +34,7 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "game_picker.h"
+#include "key_script.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/idf_additions.h"
@@ -356,6 +357,7 @@ void app_main(void) {
         return;
     }
     redirect_stdio();
+    key_script_start(DATA_DIR "/keys.txt");  // debug builds only
     // The picker waits for a key as long as it takes: the stall watch starts
     // after it.
     if (!read_args()) {

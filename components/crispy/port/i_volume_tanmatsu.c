@@ -8,6 +8,7 @@
 
 #include <stdio.h>
 
+#include "esp_log.h"
 #include "tpk_audio.h"
 
 #if defined(CRISPY_GAME_DOOM)
@@ -26,6 +27,7 @@ void I_TanmatsuVolumeKey(int step) {
     int volume = tpk_audio_get_volume() + step * VOLUME_STEP;
     volume     = volume < 0 ? 0 : volume > 100 ? 100 : volume;
     tpk_audio_set_volume(volume);
+    ESP_LOGI("volume", "%d%%%s", volume, gamestate == GS_LEVEL ? ", shown in the message line" : "");
 
     if (gamestate != GS_LEVEL) {
         return;

@@ -338,6 +338,7 @@ static void screen_end(const char* footer) {
 #define LIST_ROWS 10
 
 static void show_list(const int* found, int count, int selected) {
+    ESP_LOGI(TAG, "%d of %d: %s", selected + 1, count, entries[found[selected]].title);
     if (!screen_begin()) {
         return;
     }

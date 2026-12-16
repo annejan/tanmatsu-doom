@@ -1,0 +1,19 @@
+# Picker: wrap up and down, choose Doom II (last.txt says doom). New game,
+# volume from 5% to 15%, screen size two steps smaller, walk, fire, power.
+2500 up
+500 down
+500 down
+500 enter
+16000 esc
+1000 enter
+1000 enter
+1000 enter
+4000 volup
+1000 volup
+1000 voldown
+1000 volup
+1000 minus
+1000 minus
+1000 up 3000
+500 fire 1000
+3000 power

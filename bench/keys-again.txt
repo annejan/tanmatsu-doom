@@ -1,0 +1,3 @@
+# The same game again: the picker must start on the last choice.
+2500 enter
+22000 power
