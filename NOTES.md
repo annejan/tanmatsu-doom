@@ -199,6 +199,9 @@ AppFS (night rule): ask me to install it, or `make install RELEASE=1`.
     .data in PSRAM costs nothing here, and the game stack is in internal RAM again.
   - Release build, its own plugins: 2533 realtics, 69.4 fps. The release writes no SD log; its
     stdout goes to the console.
+  - Mismatch test: the debug app with the release build's doom.plg refuses it ("made for another
+    build of the app") and starts the error screen, no crash (console only; the screen itself was
+    not seen). It waits there for a key. So app and engines must always be installed together.
 
 ## Review of the merged port (2026-12-15, reviewer agent)
 
