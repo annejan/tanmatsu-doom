@@ -22,6 +22,9 @@ AREA = "crispy_engine_area"
 # Engine symbols that must not be in the app: if one is, the app pulled an
 # engine's library in, and the engine would run the app's copy.
 ENGINE_ONLY = ("crispy_main", "D_DoomMain", "crispy_engine_head")
+# Wrappers of the app that the engines must get: without this one an engine's
+# exit() is the C library's, which aborts instead of going to the launcher.
+WRAPPERS = ("__wrap_exit",)
 
 
 def app_symbols(nm, app):
@@ -49,6 +52,9 @@ def main():
     for s in ENGINE_ONLY:
         if s in symbols:
             sys.exit(f"link_plugin: the app has the engine symbol {s}: it must not link an engine library")
+    for s in WRAPPERS:
+        if s not in symbols:
+            sys.exit(f"link_plugin: the app has no {s}: the linker dropped it (-u missing?)")
     area, size = symbols[AREA]
     wraps = sorted(s[len("__wrap_"):] for s in symbols if s.startswith("__wrap_"))
 

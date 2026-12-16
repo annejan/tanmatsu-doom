@@ -5,4 +5,6 @@ idf_component_register(
 	PRIV_REQUIRES esp_app_format esp_timer fatfs nvs_flash badge-bsp
 		tpk_badge_hid tpk_display tpk_sdlog tpk_crashlog tpk_audio crispy
 	INCLUDE_DIRS ".")
-target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=exit")
+# Only the engines call exit(): -u keeps the wrapper in the app for them
+# (link_plugin.py wraps what the app has a __wrap_ symbol for).
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=exit" "-Wl,-u,__wrap_exit")

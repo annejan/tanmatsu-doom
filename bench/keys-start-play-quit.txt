@@ -1,0 +1,12 @@
+# The picker's last choice (seed last.txt), a new game, the volume down and
+# up, walk, fire, power. For Heretic and Hexen.
+2500 enter
+20000 esc
+1000 enter
+1000 enter
+1000 enter
+8000 voldown
+1000 volup
+1000 up 3000
+500 fire 1000
+8000 power
