@@ -1,14 +1,21 @@
 # Doom for Tanmatsu
 
-Doom, Doom II and Final Doom on the [Tanmatsu](https://tanmatsu.cloud), the
-ESP32-P4 badge of badge.team, with sound effects and OPL music. Heretic and
-Hexen build from the same source.
+Doom, Doom II, Final Doom, Heretic and Hexen on the
+[Tanmatsu](https://tanmatsu.cloud), the ESP32-P4 badge of badge.team, with
+sound effects and OPL music. One app: it lists the games on the SD card, and
+you choose one.
 
 The engine is Fabian Greffrath's
 [Crispy Doom](https://github.com/fabiangreffrath/crispy-doom), an unchanged
 git submodule. This repository adds the badge's platform layer in
 `components/crispy/port/`, on
 [tanmatsu-port-kit](https://github.com/annejan/tanmatsu-port-kit).
+
+The three engines (Crispy Doom, Crispy Heretic, Crispy Hexen) do not fit in
+the badge's memory together. Each is an engine plugin, `doom.plg`,
+`heretic.plg` and `hexen.plg`, next to the app on the SD card; the app loads
+the one for the chosen game into external RAM and runs it there. A plugin
+belongs to one build of the app: install them together.
 
 Status: in development, not released.
 
@@ -36,16 +43,18 @@ does not matter.
 | `doom1.wad` | Doom shareware (free) |
 | `freedoom1.wad`, `freedoom2.wad` | [Freedoom](https://freedoom.github.io) (free) |
 | `nerve.wad` | No Rest for the Living, with `doom2.wad` |
-| `SIGIL_v1_21.wad`, `SIGIL_II_V1_0.WAD` | SIGIL and SIGIL II, with `doom.wad` |
+| `masterlevels.wad` | The Master Levels for Doom II, with `doom2.wad` |
+| `sigil.wad` (any version), `SIGIL_II_V1_0.WAD` or `sigil2.wad` | SIGIL and SIGIL II, with `doom.wad` |
 
 The Steam editions keep the original WADs in `base/`: for example
 `Ultimate Doom/base/DOOM.WAD` and `Doom 2/base/DOOM2.WAD`.
 
+Heretic goes in `/heretic`: `heretic.wad`, or the shareware `heretic1.wad`.
+Hexen goes in `/hexen`: `hexen.wad`, and `hexdd.wad` for Deathkings of the
+Dark Citadel.
+
 With more than one game on the card, the app shows a list. Each game keeps
 its settings and saves in its own folder, such as `/doom/doom2/`.
-
-Heretic goes in `/heretic` (`heretic.wad`), Hexen in `/hexen` (`hexen.wad`,
-and `hexdd.wad` for Deathkings of the Dark Citadel).
 
 ## Controls
 
@@ -74,11 +83,11 @@ Needs ESP-IDF 6.0.2.
 git clone --recursive https://github.com/annejan/tanmatsu-doom
 cd tanmatsu-doom
 echo /path/to/esp-idf-v6.0.2 > .IDF_PATH
-make build                 # Doom
-make build GAME=heretic    # Heretic
-make build GAME=hexen      # Hexen
+make build                 # the app and the three engine plugins
 make install && make run   # on the badge, over badgelink
 ```
+
+`make install` also copies the plugins to `/doom/engines` on the card.
 
 Arguments for testing go in `/doom/args.txt` on the card, on one line. That
 file skips the list. Besides Crispy's own (`-iwad`, `-warp`, `-timedemo`),

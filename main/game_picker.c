@@ -18,8 +18,8 @@
 // /sd/doom/doom2/ and so on (main.c passes -savedir, -config, -extraconfig).
 //
 // The screens are drawn with an 8x8 font into a 400x240 RGB565 picture that
-// tpk_display scales by 2 onto the 800x480 panel. Only the list for the
-// engine in this build is shown; the table already has Heretic and Hexen.
+// tpk_display scales by 2 onto the 800x480 panel. The list has the games of
+// all three engines; main.c loads the chosen game's engine.
 
 #include "game_picker.h"
 
@@ -43,7 +43,7 @@ static char const TAG[] = "picker";
 #define STATE_DIR "/sd/doom"  // the app's folder: last.txt, the log, args.txt
 
 typedef struct {
-    const char* engine;  // the engine this build has: "doom", "heretic", "hexen"
+    const char* engine;  // "doom", "heretic" or "hexen"
     const char* dir;     // where the files are
     const char* iwad;    // the IWAD, any case
     const char* addon;   // a PWAD that must be there too, passed with -file; NULL for none
@@ -180,12 +180,12 @@ static void sideload_labels(const entry_t* e, char* out, size_t size) {
     }
 }
 
-// Indexes into entries[] of the games on the card for this engine.
-static int find_games(const char* engine, int* found) {
+// Indexes into entries[] of the games on the card.
+static int find_games(int* found) {
     int count = 0;
     for (size_t i = 0; i < ENTRY_COUNT; i++) {
         const entry_t* e = &entries[i];
-        if (strcmp(e->engine, engine) != 0 || find_file(e->dir, e->iwad) == NULL) {
+        if (find_file(e->dir, e->iwad) == NULL) {
             continue;
         }
         if (e->addon != NULL && find_file(e->dir, e->addon) == NULL) {
@@ -201,7 +201,8 @@ static int find_games(const char* engine, int* found) {
 
 static void fill_choice(const entry_t* e, game_choice_t* out) {
     memset(out, 0, sizeof(*out));
-    out->title = e->title;
+    out->engine = e->engine;
+    out->title  = e->title;
     snprintf(out->iwad, sizeof(out->iwad), "%.31s/%.31s", e->dir, find_file(e->dir, e->iwad));
     if (e->addon != NULL) {
         snprintf(out->file, sizeof(out->file), "%.31s/%.31s", e->dir, find_file(e->dir, e->addon));
@@ -213,7 +214,22 @@ static void fill_choice(const entry_t* e, game_choice_t* out) {
     sideload_labels(e, out->addons, sizeof(out->addons));
 }
 
-bool game_picker_folder_for_iwad(const char* engine, const char* iwad_path, game_choice_t* out) {
+// The engine for an IWAD: by its name in the table, else by its folder.
+static const char* engine_for_iwad(const char* dir, const char* base) {
+    for (size_t i = 0; i < ENTRY_COUNT; i++) {
+        if (strcasecmp(entries[i].iwad, base) == 0) {
+            return entries[i].engine;
+        }
+    }
+    for (size_t i = 0; i < ENTRY_COUNT; i++) {
+        if (strcmp(entries[i].dir, dir) == 0) {
+            return entries[i].engine;
+        }
+    }
+    return "doom";
+}
+
+bool game_picker_folder_for_iwad(const char* iwad_path, game_choice_t* out) {
     const char* slash = strrchr(iwad_path, '/');
     const char* base  = slash != NULL ? slash + 1 : iwad_path;
     const char* dot   = strrchr(base, '.');
@@ -224,6 +240,9 @@ bool game_picker_folder_for_iwad(const char* engine, const char* iwad_path, game
     memset(out, 0, sizeof(*out));
     out->title = base;
     snprintf(out->iwad, sizeof(out->iwad), "%.95s", iwad_path);
+    char dir[64];
+    snprintf(dir, sizeof(dir), "%.*s", (int)(slash - iwad_path), iwad_path);
+    out->engine = engine_for_iwad(dir, base);
     // The same folder the picker gives this IWAD: its name in lower case.
     int n = snprintf(out->folder, sizeof(out->folder), "%.*s/", (int)(slash - iwad_path), iwad_path);
     if (n < 0 || n + (int)stem >= (int)sizeof(out->folder)) {
@@ -234,7 +253,7 @@ bool game_picker_folder_for_iwad(const char* engine, const char* iwad_path, game
         out->folder[n++] = (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
     }
     out->folder[n]             = '\0';
-    const config_names_t names = config_names(engine);
+    const config_names_t names = config_names(out->engine);
     snprintf(out->config, sizeof(out->config), "%.63s/%.31s", out->folder, names.config);
     snprintf(out->extraconfig, sizeof(out->extraconfig), "%.63s/%.31s", out->folder, names.extraconfig);
     return true;
@@ -305,15 +324,8 @@ static void draw_text(int x, int y, const char* s, uint16_t colour, int scale) {
     }
 }
 
-static void draw_header(const char* engine) {
-    char title[32];
-    snprintf(title, sizeof(title), "CRISPY %s", engine);
-    for (char* p = title; *p; p++) {
-        if (*p >= 'a' && *p <= 'z') {
-            *p = (char)(*p - 'a' + 'A');
-        }
-    }
-    draw_text(8, 8, title, COLOUR_TITLE, 2);
+static void draw_header(void) {
+    draw_text(8, 8, "DOOM HERETIC HEXEN", COLOUR_TITLE, 2);
 }
 
 static void screen_end(const char* footer) {
@@ -322,14 +334,25 @@ static void screen_end(const char* footer) {
     tpk_display_present(pic);  // returns once the PPA has read the picture
 }
 
-static void show_list(const char* engine, const int* found, int count, int selected) {
+// Rows of the list on one screen; more scroll.
+#define LIST_ROWS 10
+
+static void show_list(const int* found, int count, int selected) {
     if (!screen_begin()) {
         return;
     }
-    draw_header(engine);
+    draw_header();
     draw_text(8, 32, "Which game?", COLOUR_DIM, 1);
+    int first = 0;
+    if (count > LIST_ROWS) {
+        first = selected - LIST_ROWS / 2;
+        first = first < 0 ? 0 : first > count - LIST_ROWS ? count - LIST_ROWS : first;
+        char more[32];
+        snprintf(more, sizeof(more), "%d of %d", selected + 1, count);
+        draw_text(PIC_W - 8 - 8 * (int)strlen(more), 32, more, COLOUR_DIM, 1);
+    }
     int y = 48;
-    for (int i = 0; i < count; i++, y += 14) {
+    for (int i = first; i < count && i < first + LIST_ROWS; i++, y += 14) {
         if (i == selected) {
             fill_rect(4, y - 3, PIC_W - 8, 14, COLOUR_BAR);
         }
@@ -350,46 +373,28 @@ static void show_list(const char* engine, const int* found, int count, int selec
     screen_end("Up/Down: choose  Enter: start  Esc: leave");
 }
 
-static const char* const help_doom[] = {
-    "Copy a Doom IWAD to the folder /sd/doom/",
-    "on the SD card. Upper or lower case:",
-    "  doom1.wad      Doom shareware (free)",
-    "  doom.wad       The Ultimate Doom",
-    "  doom2.wad      Doom II",
-    "  tnt.wad        Final Doom: TNT",
-    "  plutonia.wad   Final Doom: Plutonia",
-    "  freedoom1.wad  Freedoom: Phase 1 (free)",
-    "  freedoom2.wad  Freedoom: Phase 2 (free)",
+static const char* const help[] = {
+    "Copy the games' IWADs to the SD card:",
     "",
-    "Add-ons, in the same folder:",
-    "  SIGIL.wad, SIGIL_II_V1_0.WAD (doom.wad)",
-    "  nerve.wad, masterlevels.wad (doom2.wad)",
+    "/sd/doom/     doom1.wad (shareware), doom.wad,",
+    "              doom2.wad, tnt.wad, plutonia.wad,",
+    "              freedoom1.wad, freedoom2.wad",
+    "  add-ons:    SIGIL, SIGIL II (with doom.wad),",
+    "              nerve.wad, masterlevels.wad (doom2)",
+    "/sd/heretic/  heretic.wad or heretic1.wad",
+    "/sd/hexen/    hexen.wad, and hexdd.wad for",
+    "              Deathkings of the Dark Citadel",
+    "",
+    "Upper or lower case names both work.",
     NULL,
 };
 
-static const char* const help_heretic[] = {
-    "Copy heretic.wad (or the shareware",
-    "heretic1.wad) to the folder /sd/heretic/",
-    "on the SD card.",
-    NULL,
-};
-
-static const char* const help_hexen[] = {
-    "Copy hexen.wad to the folder /sd/hexen/",
-    "on the SD card. For Deathkings of the",
-    "Dark Citadel, add hexdd.wad next to it.",
-    NULL,
-};
-
-static void show_not_found(const char* engine) {
+static void show_not_found(void) {
     if (!screen_begin()) {
         return;
     }
-    draw_header(engine);
+    draw_header();
     draw_text(8, 32, "Game data not found.", COLOUR_NOTE, 1);
-    const char* const* help = strcmp(engine, "heretic") == 0 ? help_heretic
-                              : strcmp(engine, "hexen") == 0 ? help_hexen
-                                                             : help_doom;
     int y = 52;
     for (int i = 0; help[i] != NULL; i++, y += 12) {
         draw_text(8, y, help[i], COLOUR_TEXT, 1);
@@ -397,11 +402,11 @@ static void show_not_found(const char* engine) {
     screen_end("Press a key to return to the launcher");
 }
 
-static void show_starting(const char* engine, const char* title) {
+static void show_starting(const char* title) {
     if (!display_ready || !screen_begin()) {
         return;  // the engine draws its own first picture
     }
-    draw_header(engine);
+    draw_header();
     draw_text(8, 48, "Starting", COLOUR_DIM, 1);
     draw_text(8, 64, title, COLOUR_TEXT, 1);
     screen_end("Power button: leave the game");
@@ -443,9 +448,9 @@ static void wait_for_key(void) {
 }
 
 // The place in found[] of the game to start, or -1 to leave.
-static int choose(const char* engine, const int* found, int count, int selected) {
+static int choose(const int* found, int count, int selected) {
     QueueHandle_t q = input_queue();
-    show_list(engine, found, count, selected);
+    show_list(found, count, selected);
     if (q == NULL) {
         return selected;
     }
@@ -465,11 +470,11 @@ static int choose(const char* engine, const int* found, int count, int selected)
         switch (ev.args_navigation.key) {
             case BSP_INPUT_NAVIGATION_KEY_UP:
                 selected = (selected + count - 1) % count;
-                show_list(engine, found, count, selected);
+                show_list(found, count, selected);
                 break;
             case BSP_INPUT_NAVIGATION_KEY_DOWN:
                 selected = (selected + 1) % count;
-                show_list(engine, found, count, selected);
+                show_list(found, count, selected);
                 break;
             case BSP_INPUT_NAVIGATION_KEY_RETURN:
             case BSP_INPUT_NAVIGATION_KEY_SPACE_L:
@@ -487,18 +492,11 @@ static int choose(const char* engine, const int* found, int count, int selected)
 // ---------------------------------------------------------------------------
 // The last choice
 
-static void last_path(const char* engine, char* out, size_t size) {
-    if (strcmp(engine, "doom") == 0) {
-        snprintf(out, size, STATE_DIR "/last.txt");
-    } else {
-        snprintf(out, size, STATE_DIR "/last-%s.txt", engine);
-    }
-}
+#define LAST_PATH STATE_DIR "/last.txt"
 
-static int read_last(const char* engine, const int* found, int count) {
-    char path[64], id[32] = "";
-    last_path(engine, path, sizeof(path));
-    FILE* f = fopen(path, "r");
+static int read_last(const int* found, int count) {
+    char  id[32] = "";
+    FILE* f      = fopen(LAST_PATH, "r");
     if (f == NULL) {
         return 0;
     }
@@ -514,10 +512,8 @@ static int read_last(const char* engine, const int* found, int count) {
     return 0;
 }
 
-static void write_last(const char* engine, const entry_t* e) {
-    char path[64];
-    last_path(engine, path, sizeof(path));
-    FILE* f = fopen(path, "w");
+static void write_last(const entry_t* e) {
+    FILE* f = fopen(LAST_PATH, "w");
     if (f != NULL) {
         fprintf(f, "%s\n", e->id);
         fclose(f);
@@ -534,28 +530,42 @@ static void release_display(void) {
     }
 }
 
-bool game_picker_choose(const char* engine, game_choice_t* out) {
+bool game_picker_choose(game_choice_t* out) {
     int found[ENTRY_COUNT];
-    int count = find_games(engine, found);
-    ESP_LOGI(TAG, "%d game(s) for %s on the card", count, engine);
+    int count = find_games(found);
+    ESP_LOGI(TAG, "%d game(s) on the card", count);
     if (count == 0) {
-        show_not_found(engine);
+        show_not_found();
         wait_for_key();
         release_display();
         return false;
     }
     int chosen = 0;
     if (count > 1) {
-        chosen = choose(engine, found, count, read_last(engine, found, count));
+        chosen = choose(found, count, read_last(found, count));
         if (chosen < 0) {
             release_display();
             return false;
         }
-        write_last(engine, &entries[found[chosen]]);
+        write_last(&entries[found[chosen]]);
     }
     const entry_t* e = &entries[found[chosen]];
     fill_choice(e, out);
-    show_starting(engine, e->title);
+    show_starting(e->title);
     release_display();
     return true;
+}
+
+void game_picker_show_error(const char* problem, const char* detail) {
+    ESP_LOGE(TAG, "%s %s", problem, detail);
+    if (screen_begin()) {
+        draw_header();
+        draw_text(8, 32, problem, COLOUR_NOTE, 1);
+        draw_text(8, 52, detail, COLOUR_TEXT, 1);
+        draw_text(8, 76, "Install the app again, or copy the .plg", COLOUR_TEXT, 1);
+        draw_text(8, 88, "files of this build to /sd/doom/engines/.", COLOUR_TEXT, 1);
+        screen_end("Press a key to return to the launcher");
+    }
+    wait_for_key();
+    release_display();
 }

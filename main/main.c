@@ -1,18 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// Doom shootout, candidate Crispy Doom: the port kit's start-up (crash record,
-// SD log, build stamp), then Crispy Doom on its own task on core 0. The
-// engine's stdout and stderr go to the SD log too, so a timedemo result
-// ("timed N gametics in M realtics") lands in /sd/doom/log.txt.
+// Crispy Doom, Heretic and Hexen for the Tanmatsu: the port kit's start-up
+// (crash record, SD log, build stamp), the game picker, then the chosen
+// game's engine, loaded from the SD card (doom.plg, heretic.plg, hexen.plg:
+// components/crispy/plugin), on its own task on core 0. The engine's stdout
+// and stderr go to the SD log too, so a timedemo result ("timed N gametics
+// in M realtics") lands in /sd/doom/log.txt.
 //
-// Arguments: /sd/doom/args.txt (Heretic: args-heretic.txt, Hexen:
-// args-hexen.txt) if it exists (one line, split on spaces), else the game
-// picker (game_picker.c): the IWADs on the card, a list on the panel when
-// there is more than one. Each game gets its own folder for configuration
-// and saves (/sd/doom/doom2/ and so on), also from args.txt when it names
-// the -iwad. Add -hires and -wide for 640x400 and widescreen (see
-// components/crispy/port/i_video_tanmatsu.c).
+// Arguments: /sd/doom/args.txt if it exists (one line, split on spaces; the
+// engine follows from -iwad), else the game picker (game_picker.c): the
+// IWADs on the card, a list on the panel when there is more than one. Each
+// game gets its own folder for configuration and saves (/sd/doom/doom2/ and
+// so on), also from args.txt when it names the -iwad. Add -hires and -wide
+// for 640x400 and widescreen (see components/crispy/port/i_video_tanmatsu.c).
 
 
 #include <stdio.h>
@@ -22,6 +23,7 @@
 #include <sys/stat.h>
 
 #include "badge_hid_host.h"
+#include "crispy_engine.h"
 #include "bsp/device.h"
 #include "bsp/display.h"
 #include "bsp/input.h"
@@ -46,17 +48,8 @@ static char const TAG[] = "crispy";
 #define SD_ROOT  "/sd"
 #define DATA_DIR SD_ROOT "/doom"
 
-extern volatile uint32_t crispy_frames;
-extern volatile int64_t  crispy_convert_us;
-void crispy_main(int argc, char** argv);
-extern const char* const crispy_tanmatsu_game;  // "doom", "heretic" or "hexen"
-void I_TanmatsuStopInput(void);                 // i_input_tanmatsu.c: USB host
-void I_TanmatsuRequestQuit(void);               // i_input_tanmatsu.c: quit on the next tic
-
-// Sound (components/crispy/port/i_sound_tanmatsu.c): the audio task must run
-// before the game starts its music.
-void crispy_sound_start(const char* tmpdir);
-void crispy_sound_stop(void);
+// The engine of the chosen game, once loaded (crispy_engine.h).
+static const crispy_engine_head_t* engine;
 
 static esp_err_t mount_sd_card(void) {
     esp_err_t err = ESP_FAIL;
@@ -118,9 +111,11 @@ void crispy_tanmatsu_leave(void) {
     fflush(stdout);
     fflush(stderr);
     ESP_LOGI(TAG, "Leaving");
-    volume_save();
-    crispy_sound_stop();
-    I_TanmatsuStopInput();
+    if (engine != NULL) {
+        volume_save();
+        engine->sound_stop();
+        engine->stop_input();
+    }
     tpk_display_present_wait_ms(500);
     tpk_sdlog_flush();
     tpk_sdlog_stop();
@@ -188,21 +183,17 @@ static void add_game_folder(game_choice_t* choice) {
     }
 }
 
+// The engine of the game to start: "doom", "heretic" or "hexen".
+static const char* game_engine = "doom";
+
 // False: no game to start (the picker said so on the panel), or the player
 // left the picker.
 static bool read_args(void) {
     static char          line[512];
     static game_choice_t choice;
     doom_argv[doom_argc++] = DATA_DIR "/crispy";
-    // Doom reads args.txt; Heretic and Hexen read args-heretic.txt and
-    // args-hexen.txt, so the three apps can share the folder.
-    static char args_path[64];
-    const bool  is_doom = strcmp(crispy_tanmatsu_game, "doom") == 0;
-    snprintf(args_path, sizeof(args_path), is_doom ? DATA_DIR "/args.txt" : DATA_DIR "/args-%s.txt",
-             crispy_tanmatsu_game);
-    FILE* f = fopen(args_path, "r");
+    FILE* f = fopen(DATA_DIR "/args.txt", "r");
     if (f != NULL && fgets(line, sizeof(line), f) != NULL) {
-        ESP_LOGI(TAG, "Game %s, arguments from %s (no picker)", crispy_tanmatsu_game, args_path);
         for (char* tok = strtok(line, " \t\r\n"); tok != NULL && doom_argc < MAX_ARGS - 10;
              tok = strtok(NULL, " \t\r\n")) {
             doom_argv[doom_argc++] = tok;
@@ -213,7 +204,8 @@ static bool read_args(void) {
                 iwad = doom_argv[i + 1];
             }
         }
-        if (iwad != NULL && game_picker_folder_for_iwad(crispy_tanmatsu_game, iwad, &choice)) {
+        if (iwad != NULL && game_picker_folder_for_iwad(iwad, &choice)) {
+            game_engine = choice.engine;
             add_game_folder(&choice);
         } else if (!has_arg("-savedir")) {
             // Crispy's own save folder is "" here (its configuration folder
@@ -221,15 +213,17 @@ static bool read_args(void) {
             add_arg("-savedir");
             add_arg(DATA_DIR);
         }
+        ESP_LOGI(TAG, "Game %s, arguments from " DATA_DIR "/args.txt (no picker)", game_engine);
         fclose(f);
     } else {
         if (f != NULL) {
             fclose(f);
         }
-        if (!game_picker_choose(crispy_tanmatsu_game, &choice)) {
+        if (!game_picker_choose(&choice)) {
             return false;
         }
-        ESP_LOGI(TAG, "Game %s: %s, %s%s%s%s%s", crispy_tanmatsu_game, choice.title, choice.iwad,
+        game_engine = choice.engine;
+        ESP_LOGI(TAG, "Game %s: %s, %s%s%s%s%s", game_engine, choice.title, choice.iwad,
                  choice.file[0] ? " + " : "", choice.file, choice.addons[0] ? ", crispy adds " : "",
                  choice.addons);
         add_arg("-iwad");
@@ -261,8 +255,8 @@ static void heartbeat_task(void* arg) {
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(5000));
         const int64_t       now    = esp_timer_get_time();
-        const uint32_t      frames = crispy_frames;
-        const int64_t       conv   = crispy_convert_us;
+        const uint32_t      frames = *engine->frames;
+        const int64_t       conv   = *engine->convert_us;
         tpk_display_stats_t shown;
         tpk_display_get_stats(&shown);
         const float secs = (now - last_us) / 1e6f;
@@ -305,7 +299,7 @@ static void quit_timer_task(void* arg) {
     ESP_LOGI(TAG, "-quitafter %d: time is up", seconds);
     // As the power button: the game quits on its next tic and saves its
     // configuration. If it does not within 5 s, stop it here.
-    I_TanmatsuRequestQuit();
+    engine->request_quit();
     vTaskDelay(pdMS_TO_TICKS(5000));
     ESP_LOGW(TAG, "-quitafter: the game did not quit, leaving now");
     crispy_tanmatsu_leave_now();
@@ -313,7 +307,7 @@ static void quit_timer_task(void* arg) {
 
 static void doom_task(void* arg) {
     // D_DoomMain() does not return; I_StartTic feeds the stall detector.
-    crispy_main(doom_argc, doom_argv);
+    engine->main(doom_argc, doom_argv);
     crispy_tanmatsu_leave();
 }
 
@@ -346,7 +340,7 @@ void app_main(void) {
     const esp_app_desc_t* app = esp_app_get_description();
     char                  elf[17];
     esp_app_get_elf_sha256(elf, sizeof(elf));
-    ESP_LOGI(TAG, "Doom shootout: Crispy Doom %s, ELF %s", app->version, elf);
+    ESP_LOGI(TAG, "Crispy Doom for Tanmatsu %s, ELF %s", app->version, elf);
 
     tpk_crashlog_report();
     tpk_crashlog_report_stall();
@@ -368,9 +362,15 @@ void app_main(void) {
         crispy_tanmatsu_leave();
         return;
     }
+    engine = crispy_engine_load(game_engine);
+    if (engine == NULL) {
+        game_picker_show_error("The game's engine is missing.", game_engine);
+        crispy_tanmatsu_leave();
+        return;
+    }
     tpk_crashlog_watch();
 
-    crispy_sound_start(DATA_DIR);
+    engine->sound_start(DATA_DIR);
     const int volume = arg_value("-volume", -1);
     if (volume >= 0) {
         tpk_audio_set_volume(volume);

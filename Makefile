@@ -9,20 +9,10 @@
 DEVICE ?= tanmatsu
 PORT ?= /dev/ttyACM0
 
-# Application metadata: one app per game (GAME=doom, heretic or hexen), from
-# one source tree. metadata/ is Doom's, metadata-heretic/ and metadata-hexen/
-# are the others'. The port kit's install-metadata and install-sd read
-# metadata/ only: they are given again at the end of this file.
-GAME ?= doom
-METADATA_DIR_doom := metadata
-METADATA_DIR_heretic := metadata-heretic
-METADATA_DIR_hexen := metadata-hexen
-METADATA_DIR ?= $(METADATA_DIR_$(GAME))
-APP_SLUG ?= com.annejan.$(GAME)
-APP_TITLE_doom := Doom
-APP_TITLE_heretic := Heretic
-APP_TITLE_hexen := Hexen
-APP_TITLE ?= $(APP_TITLE_$(GAME))
+# Application metadata. One app for Doom, Heretic and Hexen: the engines are
+# plugins on the SD card (build/.../engines/*.plg, make install-engines).
+APP_SLUG ?= com.annejan.doom
+APP_TITLE ?= Doom
 APP_REVISION ?= 1
 APP_DIR ?= /int/apps/$(APP_SLUG)
 
@@ -35,9 +25,9 @@ VARIANT := -release
 VARIANT_SDKCONFIG := ;sdkconfigs/release
 endif
 IDF_VERSION ?= v6.0.2
-BUILD ?= build/$(DEVICE)$(VARIANT)-$(GAME)
+BUILD ?= build/$(DEVICE)$(VARIANT)
 SDKCONFIG_DEFAULTS ?= sdkconfigs/general;sdkconfigs/$(DEVICE)$(VARIANT_SDKCONFIG)
-SDKCONFIG ?= sdkconfig_$(DEVICE)$(VARIANT)-$(GAME)
+SDKCONFIG ?= sdkconfig_$(DEVICE)$(VARIANT)
 
 # SDK: a .IDF_PATH file, then ./esp-idf, then an EIM install
 IDF_PATH ?= $(shell if [ -f .IDF_PATH ]; then cat .IDF_PATH; elif [ -d "`pwd`/esp-idf" ]; then echo "`pwd`/esp-idf"; else echo '$(HOME)/.espressif/$(IDF_VERSION)/esp-idf'; fi)
@@ -55,7 +45,7 @@ else
 $(error "This example runs on the Tanmatsu only: DEVICE=tanmatsu")
 endif
 
-IDF_PARAMS := -B $(BUILD) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET) -DGAME=$(GAME)
+IDF_PARAMS := -B $(BUILD) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET)
 
 export IDF_PATH
 export IDF_TOOLS_PATH
@@ -103,21 +93,14 @@ fullclean: clean
 
 include port-kit/port-kit.mk
 
-# The port kit's two metadata rules again, with $(METADATA_DIR) for
-# metadata/ (make says it overrides their recipes; that is intended).
-install-metadata: tpk-check-slug
-	if [ -f $(METADATA_DIR)/metadata.json ]; then \
-		($(BADGELINK) fs mkdir $(APP_DIR)) || true; \
-		for f in metadata.json icon16.png icon32.png icon64.png; do \
-			if [ -f $(METADATA_DIR)/$$f ]; then ($(BADGELINK) fs upload $(APP_DIR)/$$f $(abspath $(METADATA_DIR))/$$f) || exit 1; fi; \
-		done; \
-	fi
+# The engine plugins, to /sd/doom/engines (where the app looks after its own
+# folder). They belong to one build of the app: install both together.
+ENGINES_DIR ?= /sd/doom/engines
+.PHONY: install-engines
+install-engines: build
+	($(BADGELINK) fs stat $(ENGINES_DIR) > /dev/null 2>&1) || ($(BADGELINK) fs mkdir $(ENGINES_DIR))
+	for e in doom heretic hexen; do \
+		$(BADGELINK) fs upload $(ENGINES_DIR)/$$e.plg $(abspath $(BUILD))/engines/$$e.plg || exit 1; \
+	done
 
-install-sd: tpk-check-slug $(if $(filter $(BUILD)/application.bin,$(BIN)),build)
-	for dir in /sd/apps $(SD_APP_DIR); do \
-		($(BADGELINK) fs stat $$dir > /dev/null 2>&1) || ($(BADGELINK) fs mkdir $$dir); \
-	done; \
-	for f in metadata.json icon16.png icon32.png icon64.png; do \
-		if [ -f $(METADATA_DIR)/$$f ]; then ($(BADGELINK) fs upload $(SD_APP_DIR)/$$f $(abspath $(METADATA_DIR))/$$f); fi; \
-	done; \
-	$(BADGELINK) fs upload $(SD_APP_DIR)/$(APP_EXECUTABLE) $(abspath $(BIN))
+install: install-engines

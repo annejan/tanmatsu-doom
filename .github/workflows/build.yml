@@ -19,10 +19,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container: espressif/idf:v6.0.2
-    strategy:
-      fail-fast: false
-      matrix:
-        game: [doom, heretic, hexen]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,12 +28,18 @@ jobs:
         run: |
           git config --global --add safe.directory '*'
           # The release build: no log or debugging aids, the crash record stays.
-          make build GAME=${{ matrix.game }} RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"
-          cp build/tanmatsu-release-${{ matrix.game }}/application.bin ${{ matrix.game }}.bin
+          # One app (doom.bin) and its three engine plugins, which belong to it.
+          make build RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"
+          cp build/tanmatsu-release/application.bin doom.bin
+          cp build/tanmatsu-release/engines/*.plg .
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.game }}
-          path: ${{ matrix.game }}.bin
+          name: doom
+          path: |
+            doom.bin
+            doom.plg
+            heretic.plg
+            hexen.plg
 
   # A tag like v0.1.0 makes a GitHub release with the binaries attached.
   release:
@@ -56,4 +58,4 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber doom.bin heretic.bin hexen.bin
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber doom.bin doom.plg heretic.plg hexen.plg
