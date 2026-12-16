@@ -124,6 +124,11 @@ The release build with the quit fix is on the card as the app repository install
 5. A USB pad or mouse, if one is at hand.
 6. Power button: back to the launcher. Start the same game again: are its settings kept?
 
+Result, 2026-12-16, the release build of 09:55 started from the launcher (so its copy from the
+card to AppFS works): the human answered "done" to step 1, "yes" to the volume message and the
+hires toggle, "done" to the USB pad or mouse, and then "all tested". They reported no faults.
+They asked how to open a door: the middle space bar was not obvious. This is the go for v0.1.0.
+
 ## Decisions (2026-12-14, after "Let's go .. best doom ever on Tanmatsu")
 
 - Base: Crispy Doom 4556710, unchanged submodule `components/crispy/crispy-doom`;

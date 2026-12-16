@@ -17,9 +17,12 @@ the badge's memory together. Each is an engine plugin, `doom.plg`,
 the one for the chosen game into external RAM and runs it there. A plugin
 belongs to one build of the app: install them together.
 
-Status: in development, not released.
+To install, take the four files from the
+[latest release](https://github.com/annejan/tanmatsu-doom/releases/latest)
+and the files in `metadata/` of this repository, and put them all directly in
+`/apps/com.annejan.doom` on the SD card. The launcher then shows "Doom".
 
-- 320x200 drawn 400 wide fills the 800x480 panel: 63 fps in
+- 320x200 drawn 400 wide fills the 800x480 panel: 69 fps in
   `-timedemo demo1`, shown at up to 60 fps with Crispy's interpolation.
 - Crispy's hires mode (800x400) runs at 24 fps.
 - Sound effects, and music from the WAD's own GENMIDI bank on an emulated
