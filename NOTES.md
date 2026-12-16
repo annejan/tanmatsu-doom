@@ -129,6 +129,12 @@ card to AppFS works): the human answered "done" to step 1, "yes" to the volume m
 hires toggle, "done" to the USB pad or mouse, and then "all tested". They reported no faults.
 They asked how to open a door: the middle space bar was not obvious. This is the go for v0.1.0.
 
+Release, 2026-12-16: v0.1.0 (tag 4ba64e1), built by hand-started run 49906243662 because Docker Hub
+refused the tag's own run. The CI files are on the card in /apps/com.annejan.doom and in
+bins/v0.1.0/. Badge, unattended, 20 s each: Doom (doom1.wad), Heretic and Hexen start and quit to
+the launcher. App repository: Nicolai-Electronics/app-repository#319. The metadata there has
+`external_only` and every licence text (3070653, after the tag; not compiled in).
+
 ## Decisions (2026-12-14, after "Let's go .. best doom ever on Tanmatsu")
 
 - Base: Crispy Doom 4556710, unchanged submodule `components/crispy/crispy-doom`;
@@ -234,6 +240,9 @@ They asked how to open a door: the middle space bar was not obvious. This is the
 
 ## Lessons for the skill
 
+- CI can fail on Docker Hub alone (429). Use mirror.gcr.io/espressif/idf and `pipx run reuse`, and a
+  `workflow_dispatch` input `tag` that builds and releases an existing tag, so the tag need not move.
+  Source: .github/workflows/build.yml (4c1d5fe). Badge: no. Belongs: release.md.
 - Three engines of one family do not fit one binary (each ~205 KB .data in internal RAM, 2.4 MB
   .bss in PSRAM); one engine plugin at a time does, with ScummVM's scheme (--just-symbols, the app
   keeps what plugins need, SHA-256 of the app in the head). It was faster than the fat binary:
