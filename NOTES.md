@@ -202,6 +202,11 @@ AppFS (night rule): ask me to install it, or `make install RELEASE=1`.
   - Mismatch test: the debug app with the release build's doom.plg refuses it ("made for another
     build of the app") and starts the error screen, no crash (console only; the screen itself was
     not seen). It waits there for a key. So app and engines must always be installed together.
+- b11/b12 (f894484, ab6834d): key script for tests. b11 found that every quit of the plugin build
+  ended in abort() (b10 too: the runs above were watched only up to "time is up") and that the
+  volume was not saved; fixed in b12. Badge 2026-12-16, scripted keys, SIGIL II from the picker:
+  12 games listed, wraps both ways, new game, volume keys 5 > 15%, power quit to the launcher;
+  second start: the picker on the last game, volume 15 and screen size kept.
 
 ## Review of the merged port (2026-12-15, reviewer agent)
 
@@ -225,6 +230,16 @@ AppFS (night rule): ask me to install it, or `make install RELEASE=1`.
   keeps what plugins need, SHA-256 of the app in the head). It was faster than the fat binary:
   69.3 vs 63.2 fps in timedemo, and internal RAM free went from 30 KB to 169 KB. Source:
   components/crispy/plugin, db26e03. Badge: yes. Belongs: choosing.md, scaffold.md.
+- `--wrap=exit` works for a plugin only if the app still has `__wrap_exit`: with --gc-sections the
+  linker drops it when only the plugins call exit(), and the engine's quit ends in abort(). Keep it
+  with `-Wl,-u,__wrap_exit` and let the plugin link fail without it. Source: main/CMakeLists.txt,
+  components/crispy/plugin/link_plugin.py (ab6834d). Badge: yes. Belongs: symptoms/7-leaving (or
+  wherever quits live), scaffold.md.
+- Watch an unattended run past its last line, to the launcher's boot (until "Project name: +launcher"):
+  stopping at "time is up" hid an abort() on every quit of b10. Badge: yes. Belongs: playtest.md.
+- `bsp_input_inject_event()` plus a key script on the card (main/key_script.c, debug builds only)
+  tests pickers, menus, volume keys and the power button with nobody there. Badge: yes. Belongs:
+  playtest.md, "Unattended runs".
 - picolibc's errno is a TLS symbol: `--just-symbols` gives "undefined reference to `errno'".
   Force-include a header that defines errno as (*app_errno()) after <errno.h>. Source:
   components/crispy/port/errno_tanmatsu.h, db26e03. Badge: yes. Belongs: symptoms.md.
