@@ -4,7 +4,13 @@ on:
     branches: [master]
     tags: ["v*"]
   pull_request:
+  # By hand, with a tag: build that tag and make its release, for a tag whose
+  # own run failed on something outside the repository.
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and release, like v0.1.0 (empty: only build)"
+        default: ""
 
 jobs:
   reuse:
@@ -13,16 +19,22 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
+          ref: ${{ inputs.tag }}
       # crispy-doom (the engine) is a submodule; REUSE.toml gives its licence.
-      - uses: fsfe/reuse-action@v6
+      # From PyPI, not fsfe/reuse-action: that one pulls from Docker Hub,
+      # which refused GitHub's runners on 2026-12-16 (429).
+      - run: pipx run reuse==6.3.0 lint
 
   build:
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.2
+    # Google's mirror of Docker Hub, the same image: Docker Hub refused
+    # GitHub's runners on 2026-12-16 (429 Too Many Requests).
+    container: mirror.gcr.io/espressif/idf:v6.0.2
     steps:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
+          ref: ${{ inputs.tag }}
       - name: Build
         shell: bash
         run: |
@@ -43,7 +55,7 @@ jobs:
 
   # A tag like v0.1.0 makes a GitHub release with the binaries attached.
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.tag, 'v')
     needs: [reuse, build]
     runs-on: ubuntu-latest
     permissions:
@@ -55,7 +67,8 @@ jobs:
       - name: Attach binaries to the release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber doom.bin doom.plg heretic.plg hexen.plg
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber doom.bin doom.plg heretic.plg hexen.plg
