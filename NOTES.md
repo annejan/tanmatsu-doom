@@ -90,12 +90,8 @@
 
 ## Questions for the human (overnight 2026-12-14/15; work goes on without the answers)
 
-1. One launcher entry? The human (2026-12-15): "probably one launcher". Measured: one binary
-   does not fit as is. Each engine has about 205 KB of .data in internal RAM (dram1 164 KB +
-   dram0 41 KB; about 30 KB free with one engine) and 2.4 MB of .bss in PSRAM (Hexen needs
-   about 3.45 MB free in a level). Ways: engines as loadable modules from the SD card
-   (GraceLoader-style, kbelf), or a linker OVERLAY for .data and .bss. Open: three apps for
-   v0.1.0 and modules after, or modules first?
+1. ~~One launcher entry?~~ The human (2026-12-15): "let's do a single app where you choose
+   which". Done in b10: engines as plugins from the SD card (see Builds).
 2. ~~WADs on the card~~ Done 2026-12-15 by card reader: `/doom` has doom1, doom, doom2, tnt,
    plutonia, nerve, masterlevels, sigil, sigil2 (KEX rerelease, 42 MB with music), freedoom1/2;
    `/heretic` has heretic1 and heretic (DOS 1.3); `/hexen` has hexen and hexdd (DOS).
@@ -115,16 +111,18 @@ present 80.7 / 59 ms. Badge 2026-12-15 ~01:55: timed 5026 gametics in 7518 realt
 23.4 fps (stock 10.9, 2.15x); present 33.2-33.4 ms a frame, steady (the blit seems to wait
 for the panel). Picture not checked with the camera.
 
-## Playtest brief for the human (build 6 or later)
+## Playtest brief for the human (build 10, one app)
 
-Ready on the card (2026-12-15 02:10): /doom has doom.wad (Ultimate Doom), doom2.wad, doom1.wad;
-/heretic has heretic1.wad; /hexen has hexen.wad. No args files. The apps are not in AppFS (the
-broker's AppFS rule): ask me, or `make install` (Doom), `make install GAME=heretic`, `GAME=hexen`.
-1. Start Doom: a list of games appears. Pick one with the arrows and Enter.
-2. Play a level: arrows, Ctrl fire, middle space bar use, Alt strafe, Shift run. Music and sounds?
-3. Esc > Options > Crispness: try "High Resolution Rendering" on and off. Smooth?
-4. A USB pad or mouse, if one is at hand.
-5. Power button: back to the launcher. Start again: are your settings kept?
+One launcher app, "Doom", release build. Its three engines of the same build are on the card in
+/doom/engines (2026-12-16); /doom, /heretic and /hexen have every WAD. The app itself is not in
+AppFS (night rule): ask me to install it, or `make install RELEASE=1`.
+1. Start Doom: one list with every Doom, Heretic and Hexen game. Up/Down, Enter.
+2. Play a level of each engine: Doom, Heretic, Hexen. Arrows, Ctrl fire, middle space bar use,
+   Alt strafe, Shift run. Music and sounds?
+3. Volume keys: does "VOLUME n%" show, and is it kept after you quit and start again?
+4. Esc > Options > Crispness: "High Resolution Rendering" on and off. Smooth?
+5. A USB pad or mouse, if one is at hand.
+6. Power button: back to the launcher. Start the same game again: are its settings kept?
 
 ## Decisions (2026-12-14, after "Let's go .. best doom ever on Tanmatsu")
 
@@ -190,6 +188,17 @@ broker's AppFS rule): ask me, or `make install` (Doom), `make install GAME=heret
   - Plutonia, ~15:10: MAP17 demo 45-55 fps, music 8-27%, 0 gaps; PSRAM 6.29 MB free.
   Every WAD on the card has now started on the badge. Not tested unattended: NERVE and Master
   Levels maps themselves (menu choice), SIGIL (1), Freedoom.
+- b10 (db26e03): one app, three engine plugins (doom.plg, heretic.plg, hexen.plg) loaded from
+  the SD card into a 3.5 MB PSRAM area at 0x48000000, linked against the app (scheme from
+  tanmatsu-scummvm). App 620 KB (debug), 454 KB (release); it was 1.35 MB per game.
+  - Badge 2026-12-16 ~02:10-02:25, each run unattended at volume 15:
+    Doom (doom1 attract) 50 fps, 0 gaps, internal RAM 169 KB free (30 KB before), PSRAM 5.95 MB;
+    full Heretic 51-57 fps, 0 gaps, PSRAM 4.62 MB; Hexen + Deathkings MAP41 43-50 fps, 0 gaps,
+    PSRAM 2.38 MB.
+  - `-timedemo demo1` 400x200 wide: 2540 realtics, 69.3 fps (b2: 2782, 63.2 fps). The engine's
+    .data in PSRAM costs nothing here, and the game stack is in internal RAM again.
+  - Release build, its own plugins: 2533 realtics, 69.4 fps. The release writes no SD log; its
+    stdout goes to the console.
 
 ## Review of the merged port (2026-12-15, reviewer agent)
 
@@ -206,7 +215,18 @@ broker's AppFS rule): ask me, or `make install` (Doom), `make install GAME=heret
 - Open: OPL_Lock is held by crispy's I_OPL_RegisterSong around a temp-file write on the SD;
   music events wait and come late in a burst at a song change. Upstream code: leave it.
 
+## Lessons for the skill
 
+- Three engines of one family do not fit one binary (each ~205 KB .data in internal RAM, 2.4 MB
+  .bss in PSRAM); one engine plugin at a time does, with ScummVM's scheme (--just-symbols, the app
+  keeps what plugins need, SHA-256 of the app in the head). It was faster than the fat binary:
+  69.3 vs 63.2 fps in timedemo, and internal RAM free went from 30 KB to 169 KB. Source:
+  components/crispy/plugin, db26e03. Badge: yes. Belongs: choosing.md, scaffold.md.
+- picolibc's errno is a TLS symbol: `--just-symbols` gives "undefined reference to `errno'".
+  Force-include a header that defines errno as (*app_errno()) after <errno.h>. Source:
+  components/crispy/port/errno_tanmatsu.h, db26e03. Badge: yes. Belongs: symptoms.md.
+- console_read stops seeing the app between two calls: one read long enough for the whole run,
+  or the result line is lost. Badge: yes. Belongs: playtest.md.
 - An engine .bss of 225 KB in internal RAM (doomgeneric: visplanes 85 KB, openings 40 KB,
   ticdata 20 KB) left 49 KB DIRAM and the app went back to the launcher before mounting
   the card, three runs, no log. Moved to PSRAM with linker.lf: ran at 97.9 fps.
