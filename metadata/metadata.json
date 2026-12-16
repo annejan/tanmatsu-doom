@@ -23,6 +23,7 @@
       "bsp_version": 2,
       "type": "appfs",
       "executable": "doom.bin",
+      "external_only": true,
       "assets": [
         {
           "source_file": "doom.plg",

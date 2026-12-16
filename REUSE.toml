@@ -37,7 +37,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 path = ["LICENSE", "metadata/LICENSE"]
 precedence = "override"
 SPDX-FileCopyrightText = ["1993-1996 Id Software, Inc.", "1993-2008 Raven Software", "2005-2014 Simon Howard", "2014-2026 Fabian Greffrath", "2007 Free Software Foundation, Inc.", "2026 Anne Jan Brouwer"]
-SPDX-License-Identifier = "GPL-3.0-or-later"
+SPDX-License-Identifier = "GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND Apache-2.0 AND CC0-1.0"
 
 # The app's description for the app repository: the app as a whole.
 [[annotations]]
