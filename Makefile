@@ -14,6 +14,7 @@ PORT ?= /dev/ttyACM0
 APP_SLUG ?= com.annejan.doom
 APP_TITLE ?= Doom
 APP_REVISION ?= 1
+APP_EXECUTABLE ?= doom.bin
 APP_DIR ?= /int/apps/$(APP_SLUG)
 
 # Build parameters
@@ -100,7 +101,12 @@ ENGINES_DIR ?= /sd/doom/engines
 install-engines: build
 	($(BADGELINK) fs stat $(ENGINES_DIR) > /dev/null 2>&1) || ($(BADGELINK) fs mkdir $(ENGINES_DIR))
 	for e in doom heretic hexen; do \
-		$(BADGELINK) fs upload $(ENGINES_DIR)/$$e.plg $(abspath $(BUILD))/engines/$$e.plg || exit 1; \
+		($(BADGELINK) fs upload $(ENGINES_DIR)/$$e.plg $(abspath $(BUILD))/engines/$$e.plg) || exit 1; \
 	done
 
 install: install-engines
+
+# On the SD card, as the app repository installs it: the engines lie next to
+# the app, and the launcher copies only the app to AppFS.
+install-sd: ENGINES_DIR = $(SD_APP_DIR)
+install-sd: install-engines
