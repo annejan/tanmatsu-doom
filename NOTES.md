@@ -113,9 +113,9 @@ for the panel). Picture not checked with the camera.
 
 ## Playtest brief for the human (build 10, one app)
 
-One launcher app, "Doom", release build. Its three engines of the same build are on the card in
-/doom/engines (2026-12-16); /doom, /heretic and /hexen have every WAD. The app itself is not in
-AppFS (night rule): ask me to install it, or `make install RELEASE=1`.
+The release build with the quit fix is on the card as the app repository installs it, in
+/apps/com.annejan.doom (app and engines, 2026-12-16 09:55, make install-sd RELEASE=1). Start
+"Doom" in the launcher; it copies the app to AppFS itself (7 pages). Every WAD is on the card.
 1. Start Doom: one list with every Doom, Heretic and Hexen game. Up/Down, Enter.
 2. Play a level of each engine: Doom, Heretic, Hexen. Arrows, Ctrl fire, middle space bar use,
    Alt strafe, Shift run. Music and sounds?
@@ -207,6 +207,10 @@ AppFS (night rule): ask me to install it, or `make install RELEASE=1`.
   volume was not saved; fixed in b12. Badge 2026-12-16, scripted keys, SIGIL II from the picker:
   12 games listed, wraps both ways, new game, volume keys 5 > 15%, power quit to the launcher;
   second start: the picker on the last game, volume 15 and screen size kept.
+  Heretic E1M1 and Hexen MAP01 the same way: 50 and 44-55 fps, 0 gaps, volume keys, clean quit.
+- Release on the card (/sd/apps/com.annejan.doom): the engine loads from there and it leaves clean.
+  `badgelink start` does not know apps on the card ("not found"); the launcher's own copy from the
+  card to AppFS is not tested yet (needs the launcher's menu).
 
 ## Review of the merged port (2026-12-15, reviewer agent)
 
@@ -233,8 +237,8 @@ AppFS (night rule): ask me to install it, or `make install RELEASE=1`.
 - `--wrap=exit` works for a plugin only if the app still has `__wrap_exit`: with --gc-sections the
   linker drops it when only the plugins call exit(), and the engine's quit ends in abort(). Keep it
   with `-Wl,-u,__wrap_exit` and let the plugin link fail without it. Source: main/CMakeLists.txt,
-  components/crispy/plugin/link_plugin.py (ab6834d). Badge: yes. Belongs: symptoms/7-leaving (or
-  wherever quits live), scaffold.md.
+  components/crispy/plugin/link_plugin.py (ab6834d). Badge: yes. Belongs: symptoms.md,
+  scaffold.md.
 - Watch an unattended run past its last line, to the launcher's boot (until "Project name: +launcher"):
   stopping at "time is up" hid an abort() on every quit of b10. Badge: yes. Belongs: playtest.md.
 - `bsp_input_inject_event()` plus a key script on the card (main/key_script.c, debug builds only)
