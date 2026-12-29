@@ -7,7 +7,10 @@
 //
 //     2000 down
 //     500 enter
+//     500 h
 //     30000 power
+//
+// The names are in keys[] and find_key().
 //
 // The events go into the BSP's queue as the keyboard's own do: a scancode and
 // a navigation event for each edge. So the picker, the engine's input task and
@@ -58,12 +61,36 @@ static const script_key_t keys[] = {
     {"esc", BSP_INPUT_SCANCODE_ESC, BSP_INPUT_NAVIGATION_KEY_ESC},
     {"minus", 0x0C, NO_NAV},
     {"equals", 0x0D, NO_NAV},
-    {"y", 0x15, NO_NAV},
+    {"tab", BSP_INPUT_SCANCODE_TAB, NO_NAV},
+    {"backspace", BSP_INPUT_SCANCODE_BACKSPACE, NO_NAV},
+    {"fn", BSP_INPUT_SCANCODE_FN, NO_NAV},
+    {"shift", BSP_INPUT_SCANCODE_LEFTSHIFT, NO_NAV},
+    {"ctrl", BSP_INPUT_SCANCODE_LEFTCTRL, NO_NAV},
     {"fire", NO_SCAN, BSP_INPUT_NAVIGATION_KEY_SPACE_L},
     {"use", NO_SCAN, BSP_INPUT_NAVIGATION_KEY_SPACE_M},
     {"volup", BSP_INPUT_SCANCODE_ESCAPED_VOLUME_UP, BSP_INPUT_NAVIGATION_KEY_VOLUME_UP},
     {"voldown", BSP_INPUT_SCANCODE_ESCAPED_VOLUME_DOWN, BSP_INPUT_NAVIGATION_KEY_VOLUME_DOWN},
 };
+
+// Letters, digits, '[' and ']' go by their own character, F1 to F6 by "f1".
+static const char set1_chars[] = "\0\0001234567890\0\0\0\0qwertyuiop[]\0\0asdfghjkl\0\0\0\0\0zxcvbnm";
+
+static bool find_key(const char* name, script_key_t* out) {
+    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
+        if (strcmp(keys[i].name, name) == 0) {
+            *out = keys[i];
+            return true;
+        }
+    }
+    *out = (script_key_t){name, NO_SCAN, NO_NAV};
+    if (name[0] == 'f' && name[1] >= '1' && name[1] <= '6' && name[2] == '\0') {
+        out->scancode = BSP_INPUT_SCANCODE_F1 + name[1] - '1';
+    } else if (name[0] != '\0' && name[1] == '\0') {
+        const char* at = memchr(set1_chars, name[0], sizeof(set1_chars) - 1);
+        out->scancode  = at != NULL ? (int)(at - set1_chars) : NO_SCAN;
+    }
+    return out->scancode != NO_SCAN;
+}
 
 static void send(bsp_input_event_t* ev) {
     if (bsp_input_inject_event(ev) != ESP_OK) {
@@ -110,19 +137,14 @@ static void script_task(void* arg) {
             power_edge(false);
             continue;
         }
-        const script_key_t* key = NULL;
-        for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
-            if (strcmp(keys[i].name, name) == 0) {
-                key = &keys[i];
-            }
-        }
-        if (key == NULL) {
+        script_key_t key;
+        if (!find_key(name, &key)) {
             ESP_LOGW(TAG, "no key \"%s\"", name);
             continue;
         }
-        edge(key, true);
+        edge(&key, true);
         vTaskDelay(pdMS_TO_TICKS(hold));
-        edge(key, false);
+        edge(&key, false);
     }
     ESP_LOGI(TAG, "script done");
     free(script);
