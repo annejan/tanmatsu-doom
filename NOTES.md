@@ -223,6 +223,83 @@ the launcher. App repository: Nicolai-Electronics/app-repository#319. The metada
   `badgelink start` does not know apps on the card ("not found"); the launcher's own copy from the
   card to AppFS is not tested yet (needs the launcher's menu).
 
+## Strife (2026-12-29, branch strife; PC only so far)
+
+Data (owner's Strife: Veteran Edition, Steam; read only):
+
+| File | Bytes | MD5 | |
+|---|---|---|---|
+| DOS/C/STRIFE/strife1.wad (also in the top folder) | 28377364 | 2fed2031a5b03892106e0f117f17901f | runs: 34 maps, 136 effects; version.txt says 1.3 |
+| DOS/C/STRIFE/voices.wad (also in the top folder) | 27319149 | 082234d6a3f7086424856478b5aa9e95 | runs: 371 voices, 74 KB on average, the largest 309 KB |
+| DOS/C/STRF1295/STRIFE0.WAD | 9605955 | c35492fb1b3eb8feeb60b5396abe5024 | December 1995 demo: Crispy stops with "R_TextureNumForName: GLASS01 not found" (tried on the PC). No picker entry |
+| SVE.wad | 102 MB | | the Veteran Edition's own maps and graphics: not for Crispy, not tried |
+
+Decisions:
+
+- Fourth plug-in from the same engine.cmake (components/crispy_strife). Crispy is unchanged: four of
+  its files get strife_hooks.h force-included, which sends their save calls and two start-up calls to
+  components/crispy/port/strife/.
+- Saves (strife_save.c). A slot is a folder of files. Upstream empties the slot, copies the played
+  game into it, writes the current map a tic later and looks at no write error; when the save file
+  cannot be opened it calls itself again without end. Now: written to strfsav<n>.new, checked, then
+  two renames; the start repairs what a power cut left. Loading works the same way with the played
+  slot (strfsav6). A map change on a full card goes on, with a message.
+- Voices: one in memory at a time, freed when it ends. Kept like the effects they could grow to 27 MB.
+- Gamepad (strife_input.c): Crispy has no joystick setting for the objective, status and key pages,
+  the surgery kit, the item name and drop: they press the configuration's keys. In a menu a button
+  counts once per press, and one that was down when the menu opened or closed does nothing until let
+  go: use and "yes" are both A. The name of a character can be made with the d-pad.
+- Keys: [ and ] for the inventory (upstream: Insert, Delete), R, F, V to look (Page Up, Page Down).
+- Everything in shared files is inside `#ifdef CRISPY_GAME_STRIFE`, except the pad's button numbers
+  (moved to pad_buttons.h) and TXT_GetXY in txt_main.h.
+- Port kit: pin kept (ae58c7b); nothing from v0.2.0 was needed.
+
+PC test (tools/hosttest, 32 bits, address and undefined-behaviour sanitizers; the clock, card,
+keyboard, pad, mouse, panel and codec are stand-ins, the rest is the badge's code). All pass:
+
+- keys: name, new game, Rowan's four dialogs to the first mission, objective and status pages, a
+  shop, inventory, med patch, drop, look, jump, shoot, MAP02 to MAP01 and back with the state kept,
+  save, quit. The player is put in front of people and switches by a test command, not walked there.
+- load: a new process loads that save, changes map, quits by the power button.
+- pad: the same without a keyboard, a held A at both ends of a conversation, unplugging, save, quit.
+- mouse: talk, answers, turn, fire, wheel.
+- death: "use" starts the map again, on the first map and after a map change.
+- full: 11 sizes of free space from 0 to 400000 bytes: a message and the older save, or the new one.
+- loadfull, hubfull: loading and changing map on a full card.
+- cut: the power goes at each of the 35 writes of a save over an older one. Each time the slot loads:
+  27 times the older save, 8 times the new one.
+- The sanitizer reports only upstream's own code: reads of visplane[-1] (padding) and
+  ammo[am_noammo], the address of inventory[-1], and an overflow in p_mobj.c:1063. Left as they are.
+
+Memory (Hexen: measured on the badge; Strife: estimated):
+
+| | Hexen | Strife |
+|---|---|---|
+| Plug-in file, release | 694928 | 578000 |
+| Plug-in in memory, of the 3670016 area | 3248272 | 3147872 (from the link) |
+| Heap in a level, PC, without the plug-in | 24.7 MB (MAP01) | 23.6 to 24.0 MB (all 34 maps) |
+| Zone free or purgeable, of 16 MB, PC | 14.8 MB (MAP01) | 14.1 to 15.1 MB (all 34 maps, hardest skill) |
+| PSRAM free in a level, badge | 2.38 MB (MAP41, b10) | about 3 MB, estimated: Hexen's plus 0.7 to 1.1 MB smaller heap, less one voice (up to 0.3 MB) |
+
+Builds of 2026-12-29: test and release, app + four plug-ins; check-page-tail.py on both. Against a
+release build of v0.1.0's sources (9e61ba5): all 371 object files of Doom, Heretic and Hexen have the
+same code and data. Their plug-ins differ in about 2 KB, the app's SHA-256 and addresses, because the
+app changed (454256 to 454672 bytes: the picker): install all five files together.
+Build strife-b1 (8267203; README and NOTES edited after it) with ELFs: bins/strife-b1/.
+
+First badge run, unattended, debug build: bench/args-strife-unattended.txt and
+bench/keys-strife-talk-save-travel.txt as /sd/doom/args.txt and keys.txt, with two saves made by the PC
+test: slot 5 in front of a map exit, slot 6 in front of Rowan. Then args-strife-timedemo1.txt without
+keys.txt (demo1 is 2241 gametics).
+
+Open:
+
+- Nothing of Strife ran on the badge yet: frame rate, memory, save time, the voices' load time.
+- The PC card refuses a rename onto an existing name, as FATFS does; it does not model a FAT that
+  is damaged by a power cut in the middle of a sector write.
+- The endings, and the pad during them. No map was played through.
+- Heretic and Hexen may still ask for a save name that a pad alone cannot type: not looked at here.
+
 ## Review of the merged port (2026-12-15, reviewer agent)
 
 - Fixed in b6: leave() from the drain task (second power press) and from -quitafter raced the
@@ -311,3 +388,20 @@ the launcher. App repository: Nicolai-Electronics/app-repository#319. The metada
   OPL3-fast at 44100 Hz on the PC (142 against 702 ms per 60 s of D_E1M1; at 22050 Hz
   73 ms); Nuked always runs 49716 Hz inside, so a lower rate saves it nothing. Source:
   tools/opltime (913ae29), NOTES.md "Sound". Badge: no. Belongs: audio.md.
+- An engine whose platform layer is a handful of files runs whole on a PC with fake esp/bsp/freertos
+  headers (about 700 lines), a clock that only runs when the game waits, and a script with "expect"
+  lines: 53 s of play take 4 s, with sanitizers. It showed that Strife ignores the first tics of the
+  fire button after every menu, and it tested the save code. Source: tools/hosttest. Badge: no.
+  Belongs: diagnostics.md, "Test on the host first".
+- Fault injection for saves belongs in that same test: count the writes, stop the program at the
+  n-th, start again, load. A card with n bytes free the same way. Source: tools/hosttest/test-strife.sh.
+  Badge: no. Belongs: diagnostics.md, storage-memory.md.
+- Crispy Strife's save deletes the old slot first, ignores write errors, and loops without end when
+  the save file cannot be opened. Source: crispy-doom src/strife/m_saves.c, g_game.c (G_DoSaveGame);
+  port/strife/strife_save.c. Badge: no. Belongs: storage-memory.md.
+- One pad button for "use" and "yes" needs a block while it is held across a menu's opening and
+  closing, or it answers the first question of a conversation. Source: port/strife/strife_input.c.
+  Badge: no. Belongs: input.md.
+- `#include`-ing a hook header before single upstream files (set_source_files_properties, a define per
+  file) replaces calls without touching the submodule, also inside one file, where --wrap does not
+  work. Source: components/crispy/engine.cmake. Badge: no. Belongs: scaffold/patching.md.

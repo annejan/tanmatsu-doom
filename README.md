@@ -58,7 +58,7 @@ Dark Citadel.
 
 Strife goes in `/strife`: `strife1.wad` from version 1.2 or later, and
 `voices.wad` for the spoken conversations. Without `voices.wad` you read them.
-Strife: Veteran Edition on Steam and GOG has both files. Its own `SVE.wad`
+Strife: Veteran Edition on Steam has both files. Its own `SVE.wad`
 and the older demo `strife0.wad` do not work.
 
 With more than one game on the card, the app shows a list. Each game keeps
