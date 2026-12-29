@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+# test-strife.sh puts a number in the place of CUT.
+13000 key esc
+500 key down
+300 key down
+300 key enter
+300 key down
+300 key enter
+2000 expect map == 2
+100 goto 1808 6040 90
+500 key use
+3000 expect map == 1
+100 cut CUT
+100 key f2
+500 key down
+300 key enter
+400 key enter
+2000 end

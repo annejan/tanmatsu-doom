@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Loading on a full card: a message, and the game that was played goes on.
+13000 key esc
+500 key enter
+500 key down
+300 key enter
+500 key down
+300 key down
+300 key enter
+300 key c
+300 key enter
+2500 expect map == 2
+100 expect bolts == 0
+100 card 1000
+100 key f3
+500 key down
+300 key enter
+2000 expect box == 1
+100 shot SHOTS/loadfull.ppm
+100 key enter
+500 expect box == 0
+100 expect bolts == 0
+100 expect map == 2
+100 card -1
+100 goto 1808 6040 90
+500 key use
+3000 expect map == 1
+100 end

@@ -1,0 +1,111 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+# The badge's keyboard alone: a new game, the first mission, another map and
+# back, a save, quit.
+13000 key esc
+500 key enter
+500 key enter
+500 key enter
+300 expect naming == 1
+100 key a
+300 key j
+300 key enter
+2500 expect map == 2
+100 expect menu == 0
+# Rowan, and the first mission
+100 talk 15
+300 key use
+500 expect dialog == 1
+100 key enter
+700 key enter
+700 key enter
+700 key enter
+700 expect dialog == 0
+100 expect objective > 100
+100 expect bolts == 8
+100 shot SHOTS/keys-1-mission.ppm
+# The pages: objective, status (accuracy, stamina), keys
+100 down w
+200 shot SHOTS/keys-2-objective.ppm
+100 up w
+300 down z
+200 shot SHOTS/keys-3-status.ppm
+100 up z
+# Buying: the medic takes 10 gold for a med patch
+300 give 100
+100 talk 5
+300 key use
+500 expect dialog == 1
+100 shot SHOTS/keys-4-shop.ppm
+100 key enter
+900 print dialog gold items
+100 key esc
+500 expect dialog == 0
+100 print gold items cursor
+# Inventory
+100 key ]
+300 expect cursor == 1
+300 key [
+300 expect cursor == 0
+300 key q
+200 shot SHOTS/keys-5-query.ppm
+100 hurt 40
+100 key enter
+500 expect health == 70
+100 expect items == 1
+# Away from the counter: there the gold stayed with the player
+100 goto 1808 5900 90
+300 key backspace
+500 expect gold == 40
+# Look and jump
+300 key r 300
+300 expect pitch > 20
+100 key v
+300 expect pitch == 0
+100 key f 300
+300 expect pitch < 0
+100 key v
+300 key a
+150 expect z > 5
+1500 expect z == 0
+# Shoot
+100 key fire
+900 expect bolts == 7
+# To the sanctuary and back, by the switches
+100 goto 1808 6040 90
+500 key use
+3000 expect map == 1
+100 expect bolts == 7
+100 expect objective > 100
+100 print writes zone_free_kb
+100 goto 1816 5352 270
+500 key use
+3000 expect map == 2
+100 print x y gold items
+# Rowan remembers
+100 talk 15
+300 key use
+500 expect dialog == 1
+100 shot SHOTS/keys-6-remembers.ppm
+100 key esc
+500 expect dialog == 0
+# Save in the second slot
+200 key esc
+300 key down
+300 key down
+300 key down
+300 key enter
+300 key down
+300 key enter
+300 key b
+300 key enter
+1500 expect box == 0
+100 print writes gold bolts
+# Quit from the menu
+300 key esc
+300 key down
+300 key down
+300 key enter
+500 shot SHOTS/keys-7-quit.ppm
+100 key y
+9000 end

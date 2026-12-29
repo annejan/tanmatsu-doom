@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Death in a new game, then after a map change: "use" starts the map again.
+13000 key esc
+500 key enter
+500 key enter
+500 key enter
+300 key a
+300 key enter
+2500 expect map == 2
+100 hurt 500
+1000 expect alive == 0
+1500 key use
+3000 expect alive == 1
+100 expect map == 2
+100 give 5
+100 goto 1808 6040 90
+500 key use
+3000 expect map == 1
+500 hurt 500
+2500 key use
+3000 expect alive == 1
+100 expect map == 1
+100 print gold
+100 shot SHOTS/death.ppm
+100 end

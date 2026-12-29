@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+# A mouse for turning, shooting, talking and weapons.
+13000 key esc
+500 key enter
+500 key enter
+500 key enter
+300 key a
+300 key enter
+2500 expect map == 2
+100 talk 15
+300 click 1
+500 expect dialog == 1
+100 click 0
+700 click 0
+700 click 0
+700 click 0
+700 expect dialog == 0
+100 expect bolts == 8
+100 print angle
+100 mouse 300 0
+300 expect angle < 170
+# After a menu, Strife ignores the first five tics of the mouse button
+800 click 0 300
+900 expect bolts == 7
+100 wheel -1
+900 print weapon
+100 wheel 1
+900 expect weapon == 1
+100 end

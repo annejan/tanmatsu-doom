@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+# test-strife.sh puts the free bytes in the place of CARD. The save in the
+# second slot is on map 2; this one, over it, is on map 1.
+13000 key esc
+500 key down
+300 key down
+300 key enter
+300 key down
+300 key enter
+2000 expect map == 2
+100 goto 1808 6040 90
+500 key use
+3000 expect map == 1
+100 card CARD
+100 key f2
+500 key down
+300 key enter
+400 expect naming == 1
+100 key enter
+2000 print after: box
+100 shot SHOTS/full.ppm
+# The game goes on
+100 key enter
+500 expect box == 0
+100 expect alive == 1
+100 print card_free
+100 end

@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+# The second slot loads, whatever happened to it.
+13000 key esc
+500 key down
+300 key down
+300 key enter
+300 key down
+300 key enter
+2000 expect usergame == 1
+100 expect menu == 0
+100 expect bolts == 7
+100 print check: map
+100 end

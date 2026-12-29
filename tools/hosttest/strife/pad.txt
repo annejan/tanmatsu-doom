@@ -1,0 +1,127 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+# A gamepad alone.
+13000 pad start 200
+500 expect menu == 1
+100 pad a
+400 pad a
+400 pad a
+400 expect naming == 1
+# The name: right adds a letter, up and down change it, left deletes
+100 pad right
+300 expect namelen == 1
+100 pad up
+300 pad up
+300 expect name0 == 67
+100 pad right
+300 pad right
+300 expect namelen == 3
+100 pad left
+300 expect namelen == 2
+100 shot SHOTS/pad-1-name.ppm
+100 pad a
+2500 expect map == 2
+100 expect menu == 0
+# The press that starts a conversation must not answer it, held or not
+200 talk 15
+300 pad a 1500
+1700 expect dialog == 1
+100 expect objective < 20
+300 pad down
+300 expect item == 1
+100 pad up
+300 expect item == 0
+100 pad a
+700 pad a
+700 pad a
+700 pad a 1500
+1700 expect dialog == 0
+100 expect objective > 100
+100 expect bolts == 8
+# B ends a conversation
+500 pad a
+500 expect dialog == 1
+100 pad b
+500 expect dialog == 0
+# Pages
+300 paddown up
+300 shot SHOTS/pad-2-objective.ppm
+100 padup up
+300 paddown down
+300 shot SHOTS/pad-3-status.ppm
+100 padup down
+# A shop, the inventory, an item used
+300 give 100
+100 talk 5
+300 pad a
+500 expect dialog == 1
+100 pad a
+900 pad b
+500 expect dialog == 0
+100 print items gold cursor health
+100 pad right
+300 expect cursor == 1
+100 pad left
+300 expect cursor == 0
+100 pad r3
+200 shot SHOTS/pad-4-query.ppm
+100 hurt 40
+100 pad x
+500 expect health == 70
+100 expect items == 1
+100 expect gold == 90
+# L2 + X drops: here 50 gold, away from the counter
+100 goto 1808 5900 90
+100 paddown l2
+100 pad x
+300 padup l2
+200 expect gold == 40
+# Jump, look, turn, walk, shoot, weapons, map
+100 pad y
+150 expect z > 5
+1500 expect z == 0
+100 stick 0 0 0 -100
+500 expect pitch > 20
+100 stick 0 0 0 100
+600 expect pitch < 20
+100 stick 0 0 100 0
+500 stick 0 0 0 0
+100 print angle x y
+100 stick 0 -100 0 0
+300 stick 0 0 0 0
+300 print angle x y
+100 pad r2
+900 expect bolts == 7
+100 pad l1
+900 expect weapon == 0
+100 pad r1
+900 expect weapon == 1
+100 pad back
+300 expect automap == 1
+100 pad back
+300 expect automap == 0
+# Held keys are let go when the gamepad is pulled out
+100 paddown up
+300 unplug
+300 shot SHOTS/pad-5-unplugged.ppm
+# Save with a name, then quit
+300 pad start 200
+400 pad down
+300 pad down
+300 pad down
+300 pad a
+400 pad down
+300 pad a
+400 expect naming == 1
+100 pad a
+2000 expect menu == 0
+100 expect box == 0
+100 print writes
+100 pad start
+400 pad down
+300 pad down
+400 shot SHOTS/pad-6-menu.ppm
+100 pad a
+500 expect box == 1
+100 pad a
+9000 end

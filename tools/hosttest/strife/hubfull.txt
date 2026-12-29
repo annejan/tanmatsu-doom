@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Another map with a full card: the game goes on and says so.
+13000 key esc
+500 key down
+300 key down
+300 key enter
+300 key down
+300 key enter
+2000 expect map == 2
+100 card 20000
+100 goto 1808 6040 90
+500 key use
+3000 expect map == 1
+100 expect alive == 1
+100 shot SHOTS/hubfull.ppm
+100 card -1
+100 goto 1816 5352 270
+500 key use
+3000 expect map == 2
+100 expect bolts == 7
+100 end

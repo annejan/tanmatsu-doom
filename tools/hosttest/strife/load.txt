@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-or-later
+# A new process: the second slot, then the map that was left.
+13000 key esc
+500 key down
+300 key down
+300 key enter
+300 key down
+300 key enter
+2000 expect map == 2
+100 expect usergame == 1
+100 expect bolts == 7
+100 expect objective > 100
+100 print gold items x y
+100 shot SHOTS/load-1.ppm
+100 goto 1808 6040 90
+500 key use
+3000 expect map == 1
+100 expect bolts == 7
+100 power
+9000 end
