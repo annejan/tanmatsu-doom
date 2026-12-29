@@ -10,7 +10,7 @@
 #include <stdbool.h>
 
 typedef struct {
-    const char* engine;    // "doom", "heretic" or "hexen"
+    const char* engine;    // "doom", "heretic", "hexen" or "strife"
     const char* title;     // "Doom II: Hell on Earth"
     char        iwad[96];  // the IWAD as it is on the card, for -iwad
     char        file[96];  // an add-on for -file, or ""
@@ -20,7 +20,7 @@ typedef struct {
     char        addons[96];  // what crispy loads by itself next to the IWAD, for the log
 } game_choice_t;
 
-// Finds the games on the card, of all three engines, and fills `out` with
+// Finds the games on the card, of all four engines, and fills `out` with
 // the one to start: the only one, or the one the player chose on the panel.
 // False when there is none (after a screen that says where the files go)
 // or the player wants to leave.

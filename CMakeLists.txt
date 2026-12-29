@@ -8,25 +8,27 @@ set(EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/port-kit/components)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(application)
 
-# The engines (components/crispy_doom, crispy_heretic, crispy_hexen) are not
-# part of the app: each is linked after it, against its symbols, into
+# The engines (components/crispy_doom, crispy_heretic, crispy_hexen,
+# crispy_strife) are not part of the app: each is linked after it, against its symbols, into
 # build/<...>/engines/<engine>.plg (components/crispy/plugin). The app keeps
 # every function an engine calls (plugin_externs.rsp), so it is linked after
 # the engines' libraries are compiled.
-set(engines doom heretic hexen)
+set(engines doom heretic hexen strife)
 idf_build_get_property(exe EXECUTABLE)
 idf_build_get_property(python PYTHON)
 set(plugin_dir ${CMAKE_CURRENT_LIST_DIR}/components/crispy/plugin)
 get_filename_component(tool_dir ${CMAKE_C_COMPILER} DIRECTORY)
 set(nm ${tool_dir}/riscv32-esp-elf-nm)
 set(engine_libs "")
+set(engine_targets "")
 foreach(engine ${engines})
     list(APPEND engine_libs $<TARGET_FILE:idf::crispy_${engine}>)
+    list(APPEND engine_targets idf::crispy_${engine})
 endforeach()
 set(externs ${CMAKE_BINARY_DIR}/plugin_externs.rsp)
 add_custom_command(OUTPUT ${externs}
     COMMAND ${python} ${plugin_dir}/plugin_externs.py --nm ${nm} --out ${externs} ${engine_libs}
-    DEPENDS ${plugin_dir}/plugin_externs.py idf::crispy_doom idf::crispy_heretic idf::crispy_hexen
+    DEPENDS ${plugin_dir}/plugin_externs.py ${engine_targets}
     COMMENT "Listing what the engines use from the app"
     VERBATIM)
 add_custom_target(crispy_plugin_externs DEPENDS ${externs})

@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # One engine of Crispy Doom (fabiangreffrath/crispy-doom, a submodule,
-# unchanged) with the port layer: components/crispy_doom, crispy_heretic and
-# crispy_hexen set GAME and include this file. Crispy's SDL platform files are
-# left out and replaced by port/; port/sdl/ holds the few SDL names the engine
-# files still use.
+# unchanged) with the port layer: components/crispy_doom, crispy_heretic,
+# crispy_hexen and crispy_strife set GAME and include this file. Crispy's SDL
+# platform files are left out and replaced by port/; port/sdl/ holds the few
+# SDL names the engine files still use.
 #
 # The app does not link these libraries: nothing in it refers to them. Each
 # is linked after the app, against the app's symbols, into an engine plugin
@@ -44,6 +44,11 @@ endif()
 file(GLOB GAME_SRCS ${CRISPY}/${GAME}/*.c)
 list(APPEND SRCS ${GAME_SRCS})
 
+# Strife: its save slots and its gamepad (port/strife/).
+if(GAME STREQUAL "strife")
+    list(APPEND SRCS ${CRISPY_DIR}/port/strife/strife_save.c ${CRISPY_DIR}/port/strife/strife_input.c)
+endif()
+
 idf_component_register(SRCS ${SRCS}
     PRIV_INCLUDE_DIRS ${CRISPY_DIR}/port ${CRISPY_DIR}/port/sdl ${CRISPY_DIR}/port/textscreen ${CRISPY_DIR}/plugin
         ${CRISPY} ${CRISPY}/${GAME} ${CRISPY_OPL}
@@ -51,6 +56,14 @@ idf_component_register(SRCS ${SRCS}
 # opl.c lists its emulated driver only with SDL_mixer: port/opl/config.h turns
 # that on for opl.c alone, and port/opl_tanmatsu.c is that driver.
 set_source_files_properties(${CRISPY_OPL}/opl.c PROPERTIES COMPILE_OPTIONS "-iquote;${CRISPY_DIR}/port/opl")
+# Some calls of these four go to port/strife/ (strife_hooks.h).
+if(GAME STREQUAL "strife")
+    foreach(f d_main m_menu g_game m_saves)
+        string(TOUPPER ${f} F_UPPER)
+        set_source_files_properties(${CRISPY}/strife/${f}.c PROPERTIES COMPILE_OPTIONS
+            "-DSTRIFE_HOOKS_${F_UPPER};-include;${CRISPY_DIR}/port/strife/strife_hooks.h")
+    endforeach()
+endif()
 string(TOUPPER ${GAME} GAME_UPPER)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE HAVE_CONFIG_H CRISPY_GAME_${GAME_UPPER} CRISPY_GAME_NAME="${GAME}")
 # Upstream files that call SDL or string functions without the header.

@@ -20,6 +20,9 @@ static inline unsigned char* TXT_GetScreenData(void) {
     return 0;
 }
 static inline void TXT_UpdateScreen(void) {}
+static inline void TXT_GetXY(int* x, int* y) {
+    *x = *y = 0;
+}
 static inline int TXT_GetChar(void) {
     return -1;
 }

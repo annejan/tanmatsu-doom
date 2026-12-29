@@ -11,7 +11,7 @@
 #include "esp_log.h"
 #include "tpk_audio.h"
 
-#if defined(CRISPY_GAME_DOOM)
+#if defined(CRISPY_GAME_DOOM) || defined(CRISPY_GAME_STRIFE)
 #include "doomstat.h"
 #elif defined(CRISPY_GAME_HERETIC)
 #include "doomdef.h"
@@ -34,7 +34,7 @@ void I_TanmatsuVolumeKey(int step) {
     }
     static char text[24];
     snprintf(text, sizeof(text), "VOLUME %d%%", volume);
-#if defined(CRISPY_GAME_DOOM)
+#if defined(CRISPY_GAME_DOOM) || defined(CRISPY_GAME_STRIFE)
     players[consoleplayer].message = text;
 #else
     P_SetMessage(&players[consoleplayer], text, true);

@@ -1,6 +1,6 @@
 # Doom for Tanmatsu
 
-Doom, Doom II, Final Doom, Heretic and Hexen on the
+Doom, Doom II, Final Doom, Heretic, Hexen and Strife on the
 [Tanmatsu](https://tanmatsu.cloud), the ESP32-P4 badge of badge.team, with
 sound effects and OPL music. One app: it lists the games on the SD card, and
 you choose one.
@@ -11,13 +11,13 @@ git submodule. This repository adds the badge's platform layer in
 `components/crispy/port/`, on
 [tanmatsu-port-kit](https://github.com/annejan/tanmatsu-port-kit).
 
-The three engines (Crispy Doom, Crispy Heretic, Crispy Hexen) do not fit in
-the badge's memory together. Each is an engine plugin, `doom.plg`,
-`heretic.plg` and `hexen.plg`, next to the app on the SD card; the app loads
+The four engines (Crispy Doom, Crispy Heretic, Crispy Hexen, Crispy Strife)
+do not fit in the badge's memory together. Each is an engine plugin,
+`doom.plg`, `heretic.plg`, `hexen.plg` and `strife.plg`, next to the app on the SD card; the app loads
 the one for the chosen game into external RAM and runs it there. A plugin
 belongs to one build of the app: install them together.
 
-To install, take the four files from the
+To install, take the app and its plugins from the
 [latest release](https://github.com/annejan/tanmatsu-doom/releases/latest)
 and the files in `metadata/` of this repository, and put them all directly in
 `/apps/com.annejan.doom` on the SD card. The launcher then shows "Doom".
@@ -56,6 +56,11 @@ Heretic goes in `/heretic`: `heretic.wad`, or the shareware `heretic1.wad`.
 Hexen goes in `/hexen`: `hexen.wad`, and `hexdd.wad` for Deathkings of the
 Dark Citadel.
 
+Strife goes in `/strife`: `strife1.wad` from version 1.2 or later, and
+`voices.wad` for the spoken conversations. Without `voices.wad` you read them.
+Strife: Veteran Edition on Steam and GOG has both files. Its own `SVE.wad`
+and the older demo `strife0.wad` do not work.
+
 With more than one game on the card, the app shows a list. Each game keeps
 its settings and saves in its own folder, such as `/doom/doom2/`.
 
@@ -78,6 +83,31 @@ its settings and saves in its own folder, such as `/doom/doom2/`.
 A USB gamepad: left stick moves, right stick turns, R2 fires, L2 runs, A is
 use, L1 and R1 change weapon, Start is the menu. A USB mouse turns and fires.
 
+### Strife
+
+| Badge key | Gamepad | In the game |
+|---|---|---|
+| Middle space bar | A | Use, talk |
+| Arrows and Enter, or 1 to 5 | D-pad and A | Choose an answer |
+| Esc | B | End a conversation |
+| A | Y | Jump |
+| R, F, V | Right stick | Look up, look down, look ahead |
+| [ and ] | D-pad left, right | Choose an item |
+| Enter | X | Use the item |
+| Backspace | L2 + X | Drop the item |
+| Q | Right stick button | Name of the item |
+| H | B | Use a field surgery kit |
+| W | D-pad up | Your objective |
+| Z | D-pad down | Weapons, ammo, accuracy and stamina |
+| K | Left stick button | Your keys |
+
+With a mouse: the left button fires, the right one uses and talks, the wheel
+changes weapon.
+
+A new game and a save ask for a name. On a gamepad the d-pad makes it: right
+adds a letter, up and down change it, left deletes it, A is done. A with no
+name makes one.
+
 ## Building
 
 Needs ESP-IDF 6.0.2.
@@ -86,7 +116,7 @@ Needs ESP-IDF 6.0.2.
 git clone --recursive https://github.com/annejan/tanmatsu-doom
 cd tanmatsu-doom
 echo /path/to/esp-idf-v6.0.2 > .IDF_PATH
-make build                 # the app and the three engine plugins
+make build                 # the app and the four engine plugins
 make install && make run   # on the badge, over badgelink
 ```
 
@@ -97,6 +127,14 @@ file skips the list. Besides Crispy's own (`-iwad`, `-warp`, `-timedemo`),
 the port reads `-hires`/`-lores`, `-wide`/`-nowide`, `-volume N` and
 `-quitafter N`.
 
+The PC test in `tools/hosttest/` runs an engine with the badge's platform
+layer from a script, with no window:
+
+```
+tools/hosttest/build.sh strife /tmp/strife-host
+tools/hosttest/test-strife.sh /tmp/strife-host FOLDER_WITH_WADS /tmp/strife-work
+```
+
 ## Licence
 
 Crispy Doom is GPL-2.0-or-later. The port's own files are GPL-2.0-or-later.
@@ -104,4 +142,4 @@ Some tanmatsu-port-kit components are GPL-3.0-or-later, so the app as a whole
 is GPL-3.0-or-later. Each file carries its SPDX header.
 
 Doom is a trademark of id Software. This is a port of a free engine; it
-contains no id Software data.
+contains no id Software, Raven Software or Rogue Entertainment data.

@@ -40,7 +40,7 @@ jobs:
         run: |
           git config --global --add safe.directory '*'
           # The release build: no log or debugging aids, the crash record stays.
-          # One app (doom.bin) and its three engine plugins, which belong to it.
+          # One app (doom.bin) and its four engine plugins, which belong to it.
           make build RELEASE=1 IDF_PATH="$IDF_PATH" IDF_SOURCE="$IDF_PATH/export.sh"
           cp build/tanmatsu-release/application.bin doom.bin
           cp build/tanmatsu-release/engines/*.plg .
@@ -52,6 +52,7 @@ jobs:
             doom.plg
             heretic.plg
             hexen.plg
+            strife.plg
 
   # A tag like v0.1.0 makes a GitHub release with the binaries attached.
   release:
@@ -71,4 +72,4 @@ jobs:
         run: |
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
             gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes
-          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber doom.bin doom.plg heretic.plg hexen.plg
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber doom.bin doom.plg heretic.plg hexen.plg strife.plg

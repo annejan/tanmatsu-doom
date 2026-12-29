@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// Crispy Doom, Heretic and Hexen for the Tanmatsu: the port kit's start-up
-// (crash record, SD log, build stamp), the game picker, then the chosen
-// game's engine, loaded from the SD card (doom.plg, heretic.plg, hexen.plg:
-// components/crispy/plugin), on its own task on core 0. The engine's stdout
-// and stderr go to the SD log too, so a timedemo result ("timed N gametics
-// in M realtics") lands in /sd/doom/log.txt.
+// Crispy Doom, Heretic, Hexen and Strife for the Tanmatsu: the port kit's
+// start-up (crash record, SD log, build stamp), the game picker, then the
+// chosen game's engine, loaded from the SD card (doom.plg, heretic.plg,
+// hexen.plg, strife.plg: components/crispy/plugin), on its own task on core 0.
+// The engine's stdout and stderr go to the SD log too, so a timedemo result
+// ("timed N gametics in M realtics") lands in /sd/doom/log.txt.
 //
 // Arguments: /sd/doom/args.txt if it exists (one line, split on spaces; the
 // engine follows from -iwad), else the game picker (game_picker.c): the
@@ -184,7 +184,7 @@ static void add_game_folder(game_choice_t* choice) {
     }
 }
 
-// The engine of the game to start: "doom", "heretic" or "hexen".
+// The engine of the game to start: "doom", "heretic", "hexen" or "strife".
 static const char* game_engine = "doom";
 
 // False: no game to start (the picker said so on the panel), or the player

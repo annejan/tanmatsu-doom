@@ -22,6 +22,7 @@
 // Volume: the game scales each effect's `vol` by its sfx volume before it gets
 // here; i_oplmusic.c turns the music volume into the OPL voices' levels.
 
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -63,7 +64,8 @@ void I_InitTimidityConfig(void) {}
 // A sound effect, converted once to signed mono at its own rate, in PSRAM:
 // 8-bit sources stay 8 bits (Hexen's 218 sounds are 3.2 M samples: 6.4 MB as
 // 16-bit, which left too little for its levels), 16-bit ones stay 16.
-// Never freed: a channel the mixer holds may still point at it.
+// Never freed: a channel the mixer holds may still point at it. Strife's voices
+// are the exception (below).
 typedef struct {
     union {
         int8_t*  pcm8;
@@ -182,6 +184,57 @@ static sfx_data_t* CacheSfx(sfxinfo_t* sfxinfo) {
     return sfxinfo->driver_data;
 }
 
+#ifdef CRISPY_GAME_STRIFE
+// Strife's voices: 371 lumps in voices.wad, 27 MB, up to 309 KB each. Only one
+// plays at a time (I_StartVoice() stops the one before), so only one is kept.
+static sfxinfo_t*    voice_info;
+static sfx_data_t*   voice_data;
+static volatile bool mixing;     // under sfx_lock: MixSfx() has a copy of the table
+static uint32_t      mix_round;  // under sfx_lock
+
+// S_getVoice() gives a voice, and nothing else, this priority (strife/s_sound.c).
+static boolean IsVoice(const sfxinfo_t* sfx) {
+    return sfx->priority == INT_MIN;
+}
+
+static boolean VoicePlays(void) {
+    boolean plays = false;
+    taskENTER_CRITICAL(&sfx_lock);
+    for (int i = 0; i < NUM_CHANNELS; i++) {
+        plays = plays || (voice_data != NULL && channels[i].sfx == voice_data);
+    }
+    taskEXIT_CRITICAL(&sfx_lock);
+    return plays;
+}
+
+static void DropVoice(void) {
+    if (voice_data == NULL) {
+        return;
+    }
+    taskENTER_CRITICAL(&sfx_lock);
+    for (int i = 0; i < NUM_CHANNELS; i++) {
+        if (channels[i].sfx == voice_data) {
+            channels[i].sfx    = NULL;
+            channels[i].serial = ++next_serial;
+        }
+    }
+    // The mixer may be in the middle of a block with the voice in its copy.
+    const uint32_t round = mix_round;
+    bool           wait  = mixing;
+    taskEXIT_CRITICAL(&sfx_lock);
+    while (wait) {
+        vTaskDelay(1);
+        taskENTER_CRITICAL(&sfx_lock);
+        wait = mixing && mix_round == round;
+        taskEXIT_CRITICAL(&sfx_lock);
+    }
+    heap_caps_free(voice_data);
+    voice_data              = NULL;
+    voice_info->driver_data = NULL;
+    voice_info              = NULL;
+}
+#endif
+
 static void Tanmatsu_PrecacheSounds(sfxinfo_t* sounds, int num_sounds) {
     char    namebuf[9];
     int64_t t0 = esp_timer_get_time();
@@ -225,10 +278,21 @@ static int Tanmatsu_StartSound(sfxinfo_t* sfxinfo, int channel, int vol, int sep
     if (!sfx_ready || channel < 0 || channel >= NUM_CHANNELS) {
         return -1;
     }
+#ifdef CRISPY_GAME_STRIFE
+    if (IsVoice(sfxinfo) && sfxinfo != voice_info) {
+        DropVoice();
+    }
+#endif
     const sfx_data_t* sfx = CacheSfx(sfxinfo);
     if (sfx == NULL) {
         return -1;
     }
+#ifdef CRISPY_GAME_STRIFE
+    if (IsVoice(sfxinfo)) {
+        voice_info = sfxinfo;
+        voice_data = sfxinfo->driver_data;
+    }
+#endif
     // i_sdlsound.c resamples to (2 - pitch / 127) times the length; the same
     // as a step 127 / (254 - pitch) times as large.
     uint64_t step = ((uint64_t)sfx->rate << 16) / OUT_RATE;
@@ -271,6 +335,11 @@ static boolean Tanmatsu_SoundIsPlaying(int handle) {
 
 static void Tanmatsu_UpdateSound(void) {
     // The mixer frees a channel at the end of its sound.
+#ifdef CRISPY_GAME_STRIFE
+    if (voice_data != NULL && !VoicePlays()) {
+        DropVoice();
+    }
+#endif
 }
 
 static boolean Tanmatsu_InitSound(GameMission_t mission) {
@@ -338,6 +407,10 @@ static IRAM_ATTR int MixSfx(int frames) {
     int busy = 0;
     taskENTER_CRITICAL(&sfx_lock);
     memcpy(playing, channels, sizeof(playing));
+#ifdef CRISPY_GAME_STRIFE
+    mixing = true;
+    mix_round++;
+#endif
     taskEXIT_CRITICAL(&sfx_lock);
 
     for (int c = 0; c < NUM_CHANNELS; c++) {
@@ -386,6 +459,9 @@ static IRAM_ATTR int MixSfx(int frames) {
             channels[c].sfx  = playing[c].sfx;
         }
     }
+#ifdef CRISPY_GAME_STRIFE
+    mixing = false;
+#endif
     taskEXIT_CRITICAL(&sfx_lock);
     return busy;
 }

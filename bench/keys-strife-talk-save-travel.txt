@@ -1,0 +1,34 @@
+# Strife, with args-strife-unattended.txt and two saves on the card (slot 5
+# in front of a map exit, slot 6 in front of Rowan; NOTES.md, "Strife").
+# Load slot 6, talk to Rowan until he gives the first mission.
+20000 f3
+1500 up
+700 enter
+8000 use
+5000 enter
+3000 enter
+3000 enter
+2000 enter
+# The objective, the status page, a jump, a shot
+1000 w 1500
+2500 z 1500
+2500 a
+1500 fire
+# Save in slot 4
+1500 f2
+1500 down
+400 down
+400 down
+700 enter
+700 b
+300 o
+300 t
+300 enter
+# Load slot 5, take the exit to the sanctuary, walk
+4000 f3
+1500 up
+700 enter
+7000 use
+5000 up 1000
+1500 right 500
+2000 power

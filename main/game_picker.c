@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // The game picker. Before the engine starts it reads the game's folder on
-// the card (/sd/doom, /sd/heretic, /sd/hexen) and finds the IWADs it knows,
-// in upper or lower case (Steam ships DOOM.WAD, DOOM2.WAD). One game: it
-// starts. More: a list on the panel, chosen with the arrows and Enter; the
-// last choice is kept in /sd/doom/last.txt. None: a screen that says which
-// files go where, until a key is pressed, then back to the launcher.
+// the card (/sd/doom, /sd/heretic, /sd/hexen, /sd/strife) and finds the IWADs
+// it knows, in upper or lower case (Steam ships DOOM.WAD, DOOM2.WAD). One
+// game: it starts. More: a list on the panel, chosen with the arrows and
+// Enter; the last choice is kept in /sd/doom/last.txt. None: a screen that
+// says which files go where, until a key is pressed, then back to the launcher.
 //
 // Add-ons: crispy loads SIGIL and SIGIL II next to doom.wad, and No Rest for
 // the Living and the Master Levels next to doom2.wad, by itself, as extra
@@ -19,7 +19,7 @@
 //
 // The screens are drawn with an 8x8 font into a 400x240 RGB565 picture that
 // tpk_display scales by 2 onto the 800x480 panel. The list has the games of
-// all three engines; main.c loads the chosen game's engine.
+// all four engines; main.c loads the chosen game's engine.
 
 #include "game_picker.h"
 
@@ -43,7 +43,7 @@ static char const TAG[] = "picker";
 #define STATE_DIR "/sd/doom"  // the app's folder: last.txt, the log, args.txt
 
 typedef struct {
-    const char* engine;  // "doom", "heretic" or "hexen"
+    const char* engine;  // "doom", "heretic", "hexen" or "strife"
     const char* dir;     // where the files are
     const char* iwad;    // the IWAD, any case
     const char* addon;   // a PWAD that must be there too, passed with -file; NULL for none
@@ -67,6 +67,7 @@ static const entry_t entries[] = {
     {"heretic", "/sd/heretic", "heretic1.wad", NULL, NULL, NULL, "heretic1", "Heretic (shareware)"},
     {"hexen", "/sd/hexen", "hexen.wad", NULL, NULL, NULL, "hexen", "Hexen: Beyond Heretic"},
     {"hexen", "/sd/hexen", "hexen.wad", "hexdd.wad", NULL, NULL, "hexdd", "Hexen: Deathkings of the Dark Citadel"},
+    {"strife", "/sd/strife", "strife1.wad", NULL, NULL, NULL, "strife1", "Strife: Quest for the Sigil"},
 };
 #define ENTRY_COUNT (sizeof(entries) / sizeof(entries[0]))
 
@@ -82,6 +83,7 @@ static const sideload_t sideloads[] = {
     {"doom.wad", "SIGIL II", {"SIGIL_II_MP3_V1_0.WAD", "SIGIL_II_V1_0.WAD"}},
     {"doom2.wad", "No Rest for the Living", {"NERVE.WAD"}},
     {"doom2.wad", "Master Levels", {"MASTERLEVELS.WAD", "ATTACK.WAD"}},
+    {"strife1.wad", "spoken conversations", {"voices.wad"}},
 };
 
 typedef struct {
@@ -95,6 +97,9 @@ static config_names_t config_names(const char* engine) {
     }
     if (strcmp(engine, "hexen") == 0) {
         return (config_names_t){"hexen.cfg", "crispy-hexen.cfg"};
+    }
+    if (strcmp(engine, "strife") == 0) {
+        return (config_names_t){"strife.cfg", "crispy-strife.cfg"};
     }
     return (config_names_t){"default.cfg", "crispy-doom.cfg"};
 }
@@ -325,7 +330,7 @@ static void draw_text(int x, int y, const char* s, uint16_t colour, int scale) {
 }
 
 static void draw_header(void) {
-    draw_text(8, 8, "DOOM HERETIC HEXEN", COLOUR_TITLE, 2);
+    draw_text(0, 8, "DOOM HERETIC HEXEN STRIFE", COLOUR_TITLE, 2);  // the full width
 }
 
 static void screen_end(const char* footer) {
@@ -385,6 +390,7 @@ static const char* const help[] = {
     "/sd/heretic/  heretic.wad or heretic1.wad",
     "/sd/hexen/    hexen.wad, and hexdd.wad for",
     "              Deathkings of the Dark Citadel",
+    "/sd/strife/   strife1.wad and voices.wad",
     "",
     "Upper or lower case names both work.",
     NULL,

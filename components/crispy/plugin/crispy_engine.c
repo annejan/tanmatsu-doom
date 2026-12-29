@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // The app's side of the engine plugins (crispy_engine.h): the engine area,
-// and loading doom.plg, heretic.plg or hexen.plg into it. Only one engine is
+// and loading doom.plg, heretic.plg, hexen.plg or strife.plg into it. Only one engine is
 // in memory: the area is as big as the biggest (code, data and .bss). From
 // tanmatsu-scummvm (components/scummvm/port/tanmatsu_plugins.cpp).
 //

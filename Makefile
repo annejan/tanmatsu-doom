@@ -9,8 +9,8 @@
 DEVICE ?= tanmatsu
 PORT ?= /dev/ttyACM0
 
-# Application metadata. One app for Doom, Heretic and Hexen: the engines are
-# plugins on the SD card (build/.../engines/*.plg, make install-engines).
+# Application metadata. One app for Doom, Heretic, Hexen and Strife: the
+# engines are plugins on the SD card (build/.../engines/*.plg, make install-engines).
 APP_SLUG ?= com.annejan.doom
 APP_TITLE ?= Doom
 APP_REVISION ?= 1
@@ -100,7 +100,7 @@ ENGINES_DIR ?= /sd/doom/engines
 .PHONY: install-engines
 install-engines: build
 	($(BADGELINK) fs stat $(ENGINES_DIR) > /dev/null 2>&1) || ($(BADGELINK) fs mkdir $(ENGINES_DIR))
-	for e in doom heretic hexen; do \
+	for e in doom heretic hexen strife; do \
 		($(BADGELINK) fs upload $(ENGINES_DIR)/$$e.plg $(abspath $(BUILD))/engines/$$e.plg) || exit 1; \
 	done
 

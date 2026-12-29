@@ -49,13 +49,18 @@
 #include "m_controls.h"
 #include "m_fixed.h"
 #include "m_misc.h"
+#include "pad_buttons.h"
 #include "tpk_crashlog.h"
 
 void crispy_tanmatsu_leave_now(void);  // main/main.c: from a task that is not the game's
 
 static char const TAG[] = "crispy-input";
 
-#ifdef CRISPY_GAME_DOOM
+#ifdef CRISPY_GAME_STRIFE
+#include "strife/strife_port.h"
+#endif
+
+#if defined(CRISPY_GAME_DOOM) || defined(CRISPY_GAME_STRIFE)
 extern boolean menuactive;
 #define MENU_ACTIVE menuactive
 #else
@@ -533,7 +538,7 @@ void I_BindInputVariables(void) {
 
 // ---------------------------------------------------------------------------
 // Gamepad: crispy's ev_joystick, built the way its SDL game controller code
-// builds it. The physical buttons are numbered as below (the names are the
+// builds it. The physical buttons are numbered in pad_buttons.h (the names are the
 // ones tpk_badge_hid gives by the pad's numbering: a is the bottom face
 // button, as on an Xbox pad). joystick_physical_button<n> in the config maps
 // virtual button n (the number joyb_* use) to one of these.
@@ -546,27 +551,7 @@ void I_BindInputVariables(void) {
 //   d-pad: moves when the sticks are centred (Doom), or inventory and flight
 //   (Heretic, Hexen). In a menu: d-pad or a stick to choose, A or R2 to
 //   accept, B to go back. X: use artifact (Heretic, Hexen).
-
-enum {
-    PAD_A,
-    PAD_B,
-    PAD_X,
-    PAD_Y,
-    PAD_BACK,
-    PAD_GUIDE,
-    PAD_START,
-    PAD_L3,
-    PAD_R3,
-    PAD_L1,
-    PAD_R1,
-    PAD_DPAD_UP,
-    PAD_DPAD_DOWN,
-    PAD_DPAD_LEFT,
-    PAD_DPAD_RIGHT,
-    PAD_L2,
-    PAD_R2,
-    PAD_BUTTONS  // 17 == NUM_VIRTUAL_BUTTONS
-};
+//   Strife has more: strife/strife_input.c.
 
 enum { AXIS_LX, AXIS_LY, AXIS_RX, AXIS_RY, AXIS_LT, AXIS_RT, AXIS_COUNT };
 
@@ -695,6 +680,9 @@ static void poll_pad(const badge_hid_state_t* st) {
         if (pad_present) {
             // Unplugged: let go of everything, or the player keeps running.
             pad_present = false;
+#ifdef CRISPY_GAME_STRIFE
+            StrifeInput_PadGone();
+#endif
             post_pad_neutral();
         }
         return;
@@ -703,7 +691,20 @@ static void poll_pad(const badge_hid_state_t* st) {
         pad_present = true;
         ESP_LOGI(TAG, "Gamepad: %s %s (numbering %d)", st->manufacturer, st->product, (int)g->numbering);
     }
+#ifdef CRISPY_GAME_STRIFE
+    uint32_t phys = physical_buttons(g);
+    int      dirs = stick_dir(axis_raw(g, AXIS_LX), axis_raw(g, AXIS_LY)) |
+               stick_dir(axis_raw(g, AXIS_RX), axis_raw(g, AXIS_RY));
+    if (phys & (1u << PAD_DPAD_UP)) dirs |= JOY_DIR_UP;
+    if (phys & (1u << PAD_DPAD_DOWN)) dirs |= JOY_DIR_DOWN;
+    if (phys & (1u << PAD_DPAD_LEFT)) dirs |= JOY_DIR_LEFT;
+    if (phys & (1u << PAD_DPAD_RIGHT)) dirs |= JOY_DIR_RIGHT;
+    if (StrifeInput_Pad(&phys, dirs)) {
+        return;
+    }
+#else
     const uint32_t phys = physical_buttons(g);
+#endif
 
     event_t ev = {0};
     ev.type    = ev_joystick;
@@ -771,6 +772,10 @@ void I_BindJoystickVariables(void) {
     joybinvleft     = virtual_of(PAD_DPAD_LEFT);
     joybinvright    = virtual_of(PAD_DPAD_RIGHT);
     joybuseartifact = virtual_of(PAD_X);
+#endif
+#ifdef CRISPY_GAME_STRIFE
+    joybstrafe = -1;  // B is the surgery kit (strife_input.c)
+#elif !defined(CRISPY_GAME_DOOM)
     joybflyup       = virtual_of(PAD_DPAD_UP);
     joybflydown     = virtual_of(PAD_DPAD_DOWN);
 #endif
@@ -808,6 +813,10 @@ void I_BindJoystickVariables(void) {
 
 void I_TanmatsuPollInput(void) {
     tpk_crashlog_progress();  // the event pump feeds the stall detector
+
+#ifdef CRISPY_GAME_STRIFE
+    StrifeSave_Tick();
+#endif
 
     static bool quitting;
     if ((power_presses > 0 || quit_requested) && !quitting) {

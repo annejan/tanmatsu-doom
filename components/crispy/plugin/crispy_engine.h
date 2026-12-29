@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// An engine plugin: Crispy Doom, Heretic or Hexen with the port layer, in
-// one raw image (doom.plg, heretic.plg, hexen.plg). It is linked to run at
+// An engine plugin: Crispy Doom, Heretic, Hexen or Strife with the port
+// layer, in one raw image (doom.plg, heretic.plg, hexen.plg, strife.plg). It is linked to run at
 // the address of the app's engine area, against the app's own symbols
 // (plugin/link_plugin.py, plugin.ld): loading it is a copy, with no
 // relocation and no symbol table. The head is its first bytes; the app
@@ -28,7 +28,7 @@ typedef struct {
     // in hex. A plugin calls the app's functions at fixed addresses: with
     // any other build of the app it would crash.
     char     app_elf_sha256[65];
-    char     name[15];      // "doom", "heretic" or "hexen"
+    char     name[15];      // "doom", "heretic", "hexen" or "strife"
     uint32_t link_address;  // where the image must be: the engine area
     uint32_t file_end;      // link_address + the size of the file
     uint32_t end;           // file_end + .bss

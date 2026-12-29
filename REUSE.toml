@@ -18,6 +18,7 @@ path = [
     "docs/**",
     "README.md",
     "NOTES.md",
+    "CHANGELOG.md",
     "REUSE.toml",
     ".gitignore",
     ".gitmodules",
