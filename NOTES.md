@@ -305,6 +305,9 @@ Badge, 2026-12-29, unattended (measured; logs with the coordinator, not in the r
   proves nothing.
 
 0.2.0 (2026-12-30): version 0.2.0, revision 2; no program code changed since 8267203.
+A clean release build of 609fb97 (PC) against the one of 8267203: the same sizes, and only the version
+text, the build's date and time and the checksums differ (doom.plg holds a date too). Not run on the
+badge. With ELFs: bins/v0.2.0-local/.
 
 Open:
 
