@@ -13,9 +13,10 @@ git submodule. This repository adds the badge's platform layer in
 
 The four engines (Crispy Doom, Crispy Heretic, Crispy Hexen, Crispy Strife)
 do not fit in the badge's memory together. Each is an engine plugin,
-`doom.plg`, `heretic.plg`, `hexen.plg` and `strife.plg`, next to the app on the SD card; the app loads
-the one for the chosen game into external RAM and runs it there. A plugin
-belongs to one build of the app: install them together.
+`doom.plg`, `heretic.plg`, `hexen.plg` and `strife.plg`, next to the app on
+the SD card; the app loads the one for the chosen game into external RAM and
+runs it there. A plugin belongs to one build of the app: install them
+together.
 
 To install, take the app and its plugins from the
 [latest release](https://github.com/annejan/tanmatsu-doom/releases/latest)
@@ -28,6 +29,9 @@ and the files in `metadata/` of this repository, and put them all directly in
 - Sound effects, and music from the WAD's own GENMIDI bank on an emulated
   OPL3, on the second core.
 - The badge keyboard, and USB keyboards, mice and gamepads.
+- Strife is new in 0.2.0. On the badge a test build ran it by a script: 37 to
+  50 fps while it stood, talked and fired, and lower while it loaded or
+  saved. The gamepad and the mouse in Strife were tested on a PC only.
 
 How this engine was chosen: [`docs/shootout.html`](docs/shootout.html), a
 timed comparison with TaDoom and doomgeneric on the same badge.
@@ -58,8 +62,9 @@ Dark Citadel.
 
 Strife goes in `/strife`: `strife1.wad` from version 1.2 or later, and
 `voices.wad` for the spoken conversations. Without `voices.wad` you read them.
-Strife: Veteran Edition on Steam has both files. Its own `SVE.wad`
-and the older demo `strife0.wad` do not work.
+[Strife: Veteran Edition](https://store.steampowered.com/app/317040/) on
+Steam has both files in its main folder. Its own `SVE.wad` and the older demo
+`strife0.wad` do not work.
 
 With more than one game on the card, the app shows a list. Each game keeps
 its settings and saves in its own folder, such as `/doom/doom2/`.
@@ -140,6 +145,10 @@ tools/hosttest/test-strife.sh /tmp/strife-host FOLDER_WITH_WADS /tmp/strife-work
 Crispy Doom is GPL-2.0-or-later. The port's own files are GPL-2.0-or-later.
 Some tanmatsu-port-kit components are GPL-3.0-or-later, so the app as a whole
 is GPL-3.0-or-later. Each file carries its SPDX header.
+
+The Strife engine is Chocolate Strife by James Haley and Samuel Villarreal,
+made by reverse engineering the DOS game because its source code was lost,
+and it is GPL-2.0-or-later like the rest of Crispy Doom.
 
 Doom is a trademark of id Software. This is a port of a free engine; it
 contains no id Software, Raven Software or Rogue Entertainment data.

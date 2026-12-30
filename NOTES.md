@@ -223,7 +223,7 @@ the launcher. App repository: Nicolai-Electronics/app-repository#319. The metada
   `badgelink start` does not know apps on the card ("not found"); the launcher's own copy from the
   card to AppFS is not tested yet (needs the launcher's menu).
 
-## Strife (2026-12-29, branch strife; PC only so far)
+## Strife (2026-12-29, branch strife)
 
 Data (owner's Strife: Veteran Edition, Steam; read only):
 
@@ -279,7 +279,7 @@ Memory (Hexen: measured on the badge; Strife: estimated):
 | Plug-in in memory, of the 3670016 area | 3248272 | 3147872 (from the link) |
 | Heap in a level, PC, without the plug-in | 24.7 MB (MAP01) | 23.6 to 24.0 MB (all 34 maps) |
 | Zone free or purgeable, of 16 MB, PC | 14.8 MB (MAP01) | 14.1 to 15.1 MB (all 34 maps, hardest skill) |
-| PSRAM free in a level, badge | 2.38 MB (MAP41, b10) | about 3 MB, estimated: Hexen's plus 0.7 to 1.1 MB smaller heap, less one voice (up to 0.3 MB) |
+| PSRAM free in a level, badge | 2.38 MB (MAP41, b10) | 3.51 MB in MAP02, 3.40 MB with a voice loaded, 3.46 MB in MAP01 (measured, debug build); about 3 MB was the estimate |
 
 Builds of 2026-12-29: test and release, app + four plug-ins; check-page-tail.py on both. Against a
 release build of v0.1.0's sources (9e61ba5): all 371 object files of Doom, Heretic and Hexen have the
@@ -292,9 +292,24 @@ bench/keys-strife-talk-save-travel.txt as /sd/doom/args.txt and keys.txt, with t
 test: slot 5 in front of a map exit, slot 6 in front of Rowan. Then args-strife-timedemo1.txt without
 keys.txt (demo1 is 2241 gametics).
 
+Badge, 2026-12-29, unattended (measured; logs with the coordinator, not in the repository):
+
+- Debug build of 8267203 with that script, volume 15: strife.plg loaded, 136 effects cached in
+  1023 ms, a save loaded, Rowan's dialogs, objective and status pages, jump, shot, a save (2.5 s from
+  Enter to "saved"), a second save loaded, MAP02 to MAP01, power button, exit(0). No error line.
+- Frames per second over 5 s: 37 to 43 while talking and standing, 50 in the quiet place, 13 to 27 in the
+  windows with the start, loading, saving or a map change. Music 16 to 25% of core 1, 0 gaps, 0 slow blocks.
+- PSRAM comes back after a voice: 3512832 bytes free before, 3400188 with it, 3512832 after.
+- Release build: Doom's demo1 1234 gametics in 668 realtics, 64.7 fps. Heretic (E2M9) and Hexen (MAP01)
+  loaded their demo1's map; their logs have no fps line. Strife's log of the release build is empty: it
+  proves nothing.
+
+0.2.0 (2026-12-30): version 0.2.0, revision 2; no program code changed since 8267203.
+
 Open:
 
-- Nothing of Strife ran on the badge yet: frame rate, memory, save time, the voices' load time.
+- Strife by hand on the badge: nobody has said how it sounds and looks. Gamepad, mouse, the list of
+  games with Strife in it, and loading a save that the badge itself wrote.
 - The PC card refuses a rename onto an existing name, as FATFS does; it does not model a FAT that
   is damaged by a power cut in the middle of a sector write.
 - The endings, and the pad during them. No map was played through.
@@ -398,10 +413,11 @@ Open:
   Badge: no. Belongs: diagnostics.md, storage-memory.md.
 - Crispy Strife's save deletes the old slot first, ignores write errors, and loops without end when
   the save file cannot be opened. Source: crispy-doom src/strife/m_saves.c, g_game.c (G_DoSaveGame);
-  port/strife/strife_save.c. Badge: no. Belongs: storage-memory.md.
+  port/strife/strife_save.c. Badge: one save and two loads (2026-12-29), a full card and a power cut on the PC only.
+  Belongs: storage-memory.md.
 - One pad button for "use" and "yes" needs a block while it is held across a menu's opening and
   closing, or it answers the first question of a conversation. Source: port/strife/strife_input.c.
   Badge: no. Belongs: input.md.
 - `#include`-ing a hook header before single upstream files (set_source_files_properties, a define per
   file) replaces calls without touching the submodule, also inside one file, where --wrap does not
-  work. Source: components/crispy/engine.cmake. Badge: no. Belongs: scaffold/patching.md.
+  work. Source: components/crispy/engine.cmake. Badge: yes (2026-12-29). Belongs: scaffold/patching.md.

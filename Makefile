@@ -13,7 +13,7 @@ PORT ?= /dev/ttyACM0
 # engines are plugins on the SD card (build/.../engines/*.plg, make install-engines).
 APP_SLUG ?= com.annejan.doom
 APP_TITLE ?= Doom
-APP_REVISION ?= 1
+APP_REVISION ?= 2
 APP_EXECUTABLE ?= doom.bin
 APP_DIR ?= /int/apps/$(APP_SLUG)
 
