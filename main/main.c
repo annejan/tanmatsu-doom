@@ -332,6 +332,9 @@ void app_main(void) {
         ESP_LOGE(TAG, "BSP init failed");
         return;
     }
+    // The volume that the player set in the launcher, until they set one with the
+    // volume keys (volume_load()).
+    tpk_audio_set_volume(tpk_audio_launcher_volume());
 
     const bool have_card = mount_sd_card() == ESP_OK;
     if (have_card) {

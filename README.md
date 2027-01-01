@@ -83,7 +83,7 @@ its settings and saves in its own folder, such as `/doom/doom2/`.
 | Tab | Map |
 | Fn + F1 to F6 | F7 to F12 |
 | Power button | Quit to the launcher (the settings are saved) |
-| Volume keys | Louder or softer in steps of 5%, kept for the next start (`/doom/volume.txt`) |
+| Volume keys | Louder or softer in steps of 5%, kept for the next start (`/doom/volume.txt`); before that, the launcher's volume counts |
 
 A USB gamepad: left stick moves, right stick turns, R2 fires, L2 runs, A is
 use, L1 and R1 change weapon, Start is the menu. A USB mouse turns and fires.
